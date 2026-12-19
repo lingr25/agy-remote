@@ -1,0 +1,30 @@
+[Unit]
+Description=agy-remote-server (Remote ACP + reverse-MCP WSS bridge for Antigravity CLI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as the user that holds your authenticated Antigravity CLI session, or set
+# AGY_REMOTE_OAUTH_SRC / --oauth-token-src to point at its antigravity-oauth-token file.
+User=agy
+Group=agy
+WorkingDirectory=/var/lib/agy-remote
+Environment=AGY_REMOTE_LISTEN=127.0.0.1:8624
+Environment=AGY_REMOTE_DATA_DIR=/var/lib/agy-remote
+Environment=AGY_REMOTE_HOME_DIR=/var/lib/agy-remote/base-home
+Environment=AGY_REMOTE_HOMES_DIR=/var/lib/agy-remote/homes
+Environment=AGY_REMOTE_WORKSPACE_DIR=/var/lib/agy-remote/workspace
+Environment=AGY_REMOTE_BIN=/usr/local/bin/agy
+Environment=AGY_REMOTE_GRACE=5m
+Environment=AGY_REMOTE_MAX_SLOTS=4
+# Optional: symlink an existing OAuth token file into each slot's isolated HOME
+# Environment=AGY_REMOTE_OAUTH_SRC=/home/agy/.gemini/antigravity-cli/antigravity-oauth-token
+
+ExecStart=/usr/local/bin/agy-remote-server serve
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

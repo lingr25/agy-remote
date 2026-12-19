@@ -1,0 +1,3536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>agy-remote</title>
+<link rel="stylesheet" href="/vendor/katex.min.css" />
+<link rel="stylesheet" href="/vendor/github-dark.min.css" />
+<script src="/vendor/marked.min.js"></script>
+<script src="/vendor/purify.min.js"></script>
+<script src="/vendor/highlight.min.js"></script>
+<script src="/vendor/katex.min.js"></script>
+<script src="/vendor/mermaid.min.js"></script>
+<style>
+  :root {
+    --bg-canvas: #0b0b0c;
+    --bg-sidebar: #111113;
+    --bg-pane: #0e0e10;
+    --bg-surface: #18181b;
+    --bg-surface-2: #1f1f23;
+    --bg-hover: #242429;
+    --bg-active: #232328;
+    --border: #1f1f23;
+    --border-strong: #2c2c32;
+    --text: #ececef;
+    --text-2: #b4b4bc;
+    --muted: #787882;
+    --dim: #52525b;
+    --accent: #4e84ff;
+    --accent-hover: #6495ff;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --purple: #c084fc;
+    --diff-add-bg: rgba(52, 211, 153, 0.13);
+    --diff-add: #86efac;
+    --diff-del-bg: rgba(248, 113, 113, 0.14);
+    --diff-del: #fca5a5;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: var(--bg-canvas); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #26262c; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #36363e; }
+
+  .hljs { background: transparent !important; padding: 0 !important; color: #e2e2e8; }
+
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: var(--text); }
+  button {
+    cursor: pointer; border: 1px solid var(--border-strong); background: var(--bg-surface);
+    border-radius: 8px; padding: 6px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background .12s, border-color .12s, color .12s, opacity .12s;
+  }
+  button:hover:not(:disabled) { background: var(--bg-hover); border-color: #3a3a42; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  button.ghost { background: transparent; border-color: transparent; color: var(--text-2); padding: 5px; border-radius: 7px; }
+  button.ghost:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: transparent; }
+  button.ghost.active { background: var(--bg-active); color: var(--text); }
+  button.danger-btn { background: rgba(248,113,113,.12); border-color: rgba(248,113,113,.38); color: #fca5a5; }
+  button.danger-btn:hover:not(:disabled) { background: rgba(248,113,113,.22); }
+  button.ok-btn { background: rgba(52,211,153,.14); border-color: rgba(52,211,153,.4); color: #86efac; font-weight: 500; }
+  button.ok-btn:hover:not(:disabled) { background: rgba(52,211,153,.24); }
+  button.xs { padding: 2px 7px; font-size: 11.5px; border-radius: 5px; }
+
+  input[type="text"], input[type="password"], select.box-sel, textarea {
+    background: #0c0c0e; border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 11px; outline: none;
+  }
+  input:focus, select.box-sel:focus { border-color: #4c4c56; }
+  svg.ic { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  svg.ic-sm { width: 13px; height: 13px; }
+  svg.ic-xs { width: 12px; height: 12px; }
+  svg.ic-lg { width: 17px; height: 17px; }
+
+  /* Login screen */
+  #loginView { display: none; height: 100%; align-items: center; justify-content: center; padding: 20px; background: var(--bg-canvas); }
+  #loginView.active { display: flex; }
+  .login-card {
+    width: 100%; max-width: 390px; background: var(--bg-sidebar);
+    border: 1px solid var(--border-strong); border-radius: 16px; padding: 28px;
+    box-shadow: 0 24px 64px rgba(0,0,0,.6);
+  }
+  .login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .login-card h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+  .login-card .sub { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .field input { width: 100%; }
+  .check-row { display: flex; align-items: center; gap: 8px; margin: 14px 0 20px; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
+  .err-box { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.35); color: #fca5a5; border-radius: 9px; padding: 8px 11px; font-size: 12.5px; margin-bottom: 12px; word-break: break-word; }
+
+  /* Shell layout */
+  #appView { display: none; height: 100%; width: 100%; }
+  #appView.active { display: flex; }
+
+  /* Left Sidebar */
+  aside {
+    width: 256px; min-width: 230px; max-width: 300px;
+    background: var(--bg-sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0;
+    transition: width .16s ease, min-width .16s ease;
+  }
+  aside.collapsed { width: 0; min-width: 0; overflow: hidden; border-right: none; }
+  .side-top {
+    height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  }
+  .side-top-left, .side-top-right { display: flex; align-items: center; gap: 2px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 99px;
+    font-size: 11.5px; color: var(--muted); background: transparent;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+  .dot.connected { background: var(--ok); }
+  .dot.connecting, .dot.reconnecting { background: var(--warn); animation: pulse 1.2s infinite; }
+  .dot.kicked, .dot.offline { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  .side-new-wrap { padding: 4px 10px 8px; }
+  .new-conv-btn {
+    width: 100%; justify-content: flex-start; padding: 8px 11px; gap: 9px;
+    background: var(--bg-surface); border: 1px solid var(--border-strong);
+    border-radius: 9px; color: var(--text); font-size: 13.5px; font-weight: 450;
+  }
+  .new-conv-btn:hover:not(:disabled) { background: var(--bg-surface-2); }
+
+  .side-search { padding: 0 10px 8px; display: none; }
+  .side-search.open { display: block; }
+  .side-search input { width: 100%; padding: 6px 9px; font-size: 12.5px; border-radius: 7px; background: #0c0c0e; }
+
+  .proj-hdr {
+    padding: 10px 14px 4px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--muted); font-weight: 500;
+  }
+  .chat-scroll { flex: 1; overflow-y: auto; padding: 2px 8px 12px; }
+  .proj-group { margin-bottom: 10px; }
+  .proj-row {
+    display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 7px;
+    color: var(--muted); font-size: 12.5px; cursor: pointer; user-select: none;
+  }
+  .proj-row:hover { background: var(--bg-surface); color: var(--text-2); }
+  .proj-row.current { color: var(--text-2); }
+  .proj-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .proj-sub { color: var(--dim); font-size: 11.5px; }
+  .proj-actions { display: inline-flex; align-items: center; gap: 1px; opacity: 0; transition: opacity .1s; flex-shrink: 0; }
+  .proj-row:hover .proj-actions { opacity: 1; }
+  .proj-act-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+    border-radius: 5px; color: var(--muted);
+  }
+  .proj-act-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .proj-act-btn.del:hover { color: #fca5a5; }
+
+  .conv-row {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px 6px 26px; border-radius: 7px; margin: 1px 0;
+    background: transparent; border: none; color: #c4c4cc; font-size: 13px; text-align: left;
+    cursor: pointer; user-select: none;
+  }
+  .conv-row:hover { background: var(--bg-surface); color: var(--text); }
+  .conv-row.active { background: var(--bg-active); color: var(--text); font-weight: 450; }
+  .conv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .conv-time { font-size: 11.5px; color: var(--dim); flex-shrink: 0; }
+  .conv-row.active .conv-time { color: var(--muted); }
+  .conv-more {
+    display: none; align-items: center; justify-content: center; width: 20px; height: 20px;
+    border-radius: 5px; color: var(--muted); flex-shrink: 0;
+  }
+  .conv-more:hover { background: var(--bg-hover); color: var(--text); }
+  .conv-row:hover .conv-time { display: none; }
+  .conv-row:hover .conv-more { display: inline-flex; }
+
+  .side-foot { padding: 8px 10px 10px; border-top: 1px solid var(--border); }
+  .settings-btn {
+    width: 100%; justify-content: flex-start; padding: 7px 10px; gap: 9px;
+    background: transparent; border: none; color: var(--text-2); font-size: 13px; border-radius: 8px;
+  }
+  .settings-btn:hover { background: var(--bg-surface); color: var(--text); }
+
+  /* Center Chat Pane */
+  .center-pane {
+    flex: 1; min-width: 340px; display: flex; flex-direction: column; position: relative;
+    background: var(--bg-canvas);
+  }
+  .top-bar {
+    height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--bg-canvas); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .top-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .crumb { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; }
+  .crumb-proj { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; cursor: pointer; }
+  .crumb-proj:hover { color: var(--text); }
+  .crumb-sep { color: var(--dim); }
+  .crumb-title { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 450; }
+  .top-right { display: flex; align-items: center; gap: 2px; flex-shrink: 0; position: relative; }
+
+  .banner {
+    padding: 8px 16px; font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .banner.warn { background: rgba(251,191,36,.08); color: #fde68a; }
+  .banner.danger { background: rgba(248,113,113,.1); color: #fca5a5; }
+  .banner.info { background: rgba(78,132,255,.1); color: #bfdbfe; }
+  .banner-acts { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  /* Turn minimap dots (AGY left-edge dots) */
+  .minimap {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 9px; z-index: 5; padding: 6px 3px;
+  }
+  .minimap:empty { display: none; }
+  .mm-dot {
+    width: 4px; height: 4px; border-radius: 50%; background: #36363f; cursor: pointer; border: none; padding: 0;
+    transition: transform .12s, background .12s;
+  }
+  .mm-dot:hover, .mm-dot.active { background: #c4c4cc; transform: scale(1.45); }
+
+  #messages {
+    flex: 1; overflow-y: auto; padding: 24px 36px 175px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .empty-state {
+    margin: auto; text-align: center; color: var(--muted); max-width: 420px; padding-bottom: 40px;
+  }
+  .empty-state h2 { color: var(--text); font-size: 20px; font-weight: 500; margin: 12px 0 6px; letter-spacing: -.01em; }
+  .empty-state p { margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
+  .empty-state code { font-family: var(--mono); font-size: 12px; background: #16161a; border: 1px solid #26262c; padding: 2px 6px; border-radius: 5px; color: var(--text-2); }
+
+  .msg-wrap { max-width: 760px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; position: relative; }
+  .msg-user-wrap { align-items: flex-end; gap: 4px; margin-top: 6px; }
+  .user-imgs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .user-imgs img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-strong); }
+  .msg-user {
+    background: var(--bg-surface); border: 1px solid #26262c;
+    border-radius: 18px; padding: 10px 16px; max-width: 82%;
+    white-space: pre-wrap; word-break: break-word; color: var(--text); font-size: 14px; line-height: 1.55;
+  }
+  .msg-actions {
+    display: inline-flex; align-items: center; gap: 2px; margin-top: 4px;
+    opacity: 0; pointer-events: none; transition: opacity .12s;
+  }
+  .msg-wrap:hover > .msg-actions, .msg-actions:focus-within { opacity: 1; pointer-events: auto; }
+  .msg-act {
+    background: transparent; border: none; color: var(--muted); padding: 2px 6px;
+    border-radius: 5px; font-size: 11.5px; gap: 4px;
+  }
+  .msg-act:hover { background: var(--bg-surface-2); color: var(--text); }
+
+  /* Rich Markdown body (shared by assistant messages & right-pane .md preview) */
+  .md-body {
+    color: var(--text); font-size: 14.2px; line-height: 1.68; word-break: break-word;
+  }
+  .md-body > *:first-child { margin-top: 0; }
+  .md-body > *:last-child { margin-bottom: 0; }
+  .md-body p { margin: 0 0 11px; }
+  .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6 {
+    margin: 18px 0 8px; font-weight: 600; letter-spacing: -.01em; color: #f4f4f6; line-height: 1.35;
+  }
+  .md-body h1 { font-size: 19px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+  .md-body h2 { font-size: 16.5px; }
+  .md-body h3 { font-size: 15px; }
+  .md-body h4 { font-size: 14px; color: var(--text-2); }
+  .md-body h5, .md-body h6 { font-size: 13px; color: var(--muted); }
+  .md-body ul, .md-body ol { margin: 6px 0 12px; padding-left: 22px; }
+  .md-body ul ul, .md-body ol ol, .md-body ul ol, .md-body ol ul { margin: 3px 0 4px; }
+  .md-body li { margin-bottom: 4px; }
+  .md-body li > p { margin: 0 0 5px; }
+  .md-body li > p:last-child { margin-bottom: 0; }
+  .md-body li.task-item { list-style: none; margin-left: -18px; }
+  .md-body li.task-item > input[type="checkbox"] { margin: 0 7px 0 0; vertical-align: -1px; accent-color: var(--accent); }
+  .md-body del { color: var(--muted); }
+  .md-body hr { border: none; border-top: 1px solid var(--border-strong); margin: 16px 0; }
+  .md-body strong { color: #f4f4f6; font-weight: 600; }
+  .md-body a { color: #7aa7ff; text-decoration: none; }
+  .md-body a:hover { text-decoration: underline; }
+  .md-body img { max-width: 100%; border-radius: 8px; border: 1px solid var(--border-strong); }
+  .md-body blockquote {
+    margin: 10px 0 12px; padding: 3px 0 3px 14px;
+    border-left: 3px solid #34343e; color: var(--text-2);
+  }
+  .md-body blockquote > p:last-child { margin-bottom: 0; }
+  .md-body blockquote.md-alert {
+    padding: 9px 14px; border-radius: 0 9px 9px 0; background: #141418; color: var(--text);
+  }
+  .md-alert-title {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+    letter-spacing: .3px; margin-bottom: 4px;
+  }
+  .md-body blockquote.md-alert-note { border-left-color: #4e84ff; background: rgba(78,132,255,.08); }
+  .md-body blockquote.md-alert-note .md-alert-title { color: #7aa7ff; }
+  .md-body blockquote.md-alert-tip { border-left-color: #34d399; background: rgba(52,211,153,.08); }
+  .md-body blockquote.md-alert-tip .md-alert-title { color: #6ee7b7; }
+  .md-body blockquote.md-alert-important { border-left-color: #c084fc; background: rgba(192,132,252,.08); }
+  .md-body blockquote.md-alert-important .md-alert-title { color: #d8b4fe; }
+  .md-body blockquote.md-alert-warning { border-left-color: #fbbf24; background: rgba(251,191,36,.08); }
+  .md-body blockquote.md-alert-warning .md-alert-title { color: #fde68a; }
+  .md-body blockquote.md-alert-caution { border-left-color: #f87171; background: rgba(248,113,113,.09); }
+  .md-body blockquote.md-alert-caution .md-alert-title { color: #fca5a5; }
+
+  .md-table-wrap { overflow-x: auto; margin: 10px 0 12px; border: 1px solid #222228; border-radius: 9px; }
+  .md-body table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .md-body th, .md-body td { padding: 7px 11px; border-bottom: 1px solid #1f1f25; border-right: 1px solid #1f1f25; text-align: left; }
+  .md-body th:last-child, .md-body td:last-child { border-right: none; }
+  .md-body tr:last-child td { border-bottom: none; }
+  .md-body thead th { background: #141418; color: #f0f0f4; font-weight: 550; }
+  .md-body tbody tr:nth-child(even) { background: rgba(255,255,255,.015); }
+
+  .md-body code {
+    font-family: var(--mono); font-size: 12.6px; background: #18181c;
+    border: 1px solid #26262c; padding: 1px 5px; border-radius: 5px; color: #d8d8e0;
+  }
+  .md-body a.code-file-link { text-decoration: none; }
+  .md-body a.code-file-link code { color: #8ab4ff; border-color: rgba(78,132,255,.3); background: rgba(78,132,255,.08); }
+  .md-body a.code-file-link:hover code { background: rgba(78,132,255,.16); border-color: rgba(78,132,255,.5); }
+  .md-body pre {
+    background: #121215; border: 1px solid #222227; border-radius: 10px;
+    margin: 10px 0 12px; overflow: hidden;
+  }
+  .code-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 12px; border-bottom: 1px solid #1e1e23; font-size: 11.5px; color: var(--muted); font-family: var(--mono);
+    background: #141418;
+  }
+  .md-body pre code {
+    display: block; background: none !important; border: none; padding: 11px 13px !important; overflow-x: auto;
+    font-size: 12.5px; line-height: 1.5; color: #e2e2e8;
+  }
+  .copy-btn { font-size: 11.5px; padding: 2px 7px; border-radius: 5px; border: none; background: transparent; color: var(--muted); }
+  .copy-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+  /* KaTeX */
+  .katex-copy { cursor: pointer; border-radius: 4px; transition: background .12s; }
+  .katex-copy:hover { background: rgba(255,255,255,.06); }
+  .katex-block { display: block; overflow-x: auto; overflow-y: hidden; padding: 4px 2px; margin: 10px 0; text-align: center; }
+  .katex-display { margin: 0 !important; }
+
+  /* Mermaid */
+  .mermaid-box {
+    background: #121215; border: 1px solid #222227; border-radius: 10px;
+    padding: 14px; margin: 10px 0 12px; overflow-x: auto; text-align: center;
+  }
+  .mermaid-box svg { max-width: 100%; height: auto; }
+  .mermaid-pending { color: var(--muted); font-size: 12px; font-family: var(--mono); padding: 6px 0; }
+  .mermaid-err { text-align: left; color: #fca5a5; font-size: 12px; font-family: var(--mono); white-space: pre-wrap; margin: 0; }
+
+  /* Thought ("Worked for 12s >") & quiet tool rows */
+  details.thought-row { margin: 2px 0; }
+  details.thought-row > summary {
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer; list-style: none;
+    color: var(--muted); font-size: 13px; user-select: none; padding: 2px 0;
+  }
+  details.thought-row > summary::-webkit-details-marker { display: none; }
+  details.thought-row > summary:hover { color: var(--text-2); }
+  details.thought-row > summary .chev { transition: transform .15s; }
+  details.thought-row[open] > summary .chev { transform: rotate(90deg); }
+  .thought-body {
+    margin: 6px 0 6px 4px; padding: 4px 0 4px 12px; border-left: 2px solid #24242a;
+    color: var(--muted); font-size: 12.8px; line-height: 1.55; white-space: pre-wrap; max-height: 300px; overflow-y: auto;
+  }
+
+  details.tool-row { margin: 1px 0; }
+  details.tool-row > summary {
+    display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none;
+    color: var(--muted); font-size: 12.8px; padding: 4px 8px; margin: 0 -8px; border-radius: 7px; user-select: none;
+  }
+  details.tool-row > summary::-webkit-details-marker { display: none; }
+  details.tool-row > summary:hover { background: #141417; color: var(--text-2); }
+  details.tool-row > summary .chev { transition: transform .15s; color: var(--dim); }
+  details.tool-row[open] > summary .chev { transform: rotate(90deg); }
+  .tool-label { color: var(--text-2); font-size: 12.6px; }
+  .tool-target {
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+  }
+  .tool-link { color: #7aa7ff; cursor: pointer; text-decoration: none; font-family: var(--mono); font-size: 12px; }
+  .tool-link:hover { text-decoration: underline; }
+  .tool-stat { font-size: 11px; color: var(--dim); font-family: var(--mono); }
+  .tool-stat.running, .tool-stat.in_progress, .tool-stat.pending { color: var(--warn); }
+  .tool-stat.error, .tool-stat.denied, .tool-stat.failed { color: var(--danger); }
+  .tool-stat.done, .tool-stat.completed { color: #52525b; }
+  .tool-body {
+    margin: 4px 0 8px 18px; border: 1px solid #1f1f24; border-radius: 8px; overflow: hidden; background: #101013;
+  }
+  .tool-pre-wrap { position: relative; }
+  .tool-pre-wrap .tool-copy-btn {
+    position: absolute; top: 5px; right: 6px; opacity: 0; transition: opacity .12s;
+    background: #18181d; border: 1px solid #2b2b33; color: var(--muted); font-size: 11px; padding: 1px 6px; border-radius: 5px;
+  }
+  .tool-pre-wrap:hover .tool-copy-btn { opacity: 1; }
+  .tool-pre-wrap .tool-copy-btn:hover { color: var(--text); }
+  .tool-pre {
+    padding: 8px 11px; font-family: var(--mono); font-size: 12px; line-height: 1.48;
+    white-space: pre-wrap; word-break: break-word; max-height: 280px; overflow: auto; color: var(--text-2); margin: 0;
+  }
+  .tool-cmd-line { padding: 6px 11px; border-bottom: 1px solid #1e1e23; font-family: var(--mono); font-size: 12px; color: #d4d4dc; background: #141418; }
+
+  .diff { font-family: var(--mono); font-size: 12px; line-height: 1.45; white-space: pre; overflow-x: auto; padding: 6px 0; background: #0e0e11; }
+  .diff-line { padding: 0 12px; min-height: 1.45em; }
+  .diff-add { background: var(--diff-add-bg); color: var(--diff-add); }
+  .diff-del { background: var(--diff-del-bg); color: var(--diff-del); }
+  .diff-hunk { color: #7aa7ff; }
+
+  .plan-card {
+    background: #121215; border: 1px solid #222228; border-radius: 10px; padding: 10px 13px; margin: 4px 0;
+    font-size: 12.8px; color: var(--text-2);
+  }
+  .plan-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .plan-item { display: flex; align-items: baseline; gap: 7px; padding: 2px 0; }
+  .plan-item.done { color: var(--muted); text-decoration: line-through; }
+
+  /* Floating bottom overlay (scroll-btn + approvals + composer) */
+  .bottom-float {
+    position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(11,11,12,0) 0%, rgba(11,11,12,.88) 38%, rgba(11,11,12,1) 70%);
+    padding: 24px 28px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .bottom-float > * { pointer-events: auto; }
+
+  #scrollDownBtn {
+    width: 30px; height: 30px; border-radius: 50%; padding: 0;
+    background: var(--bg-surface); border: 1px solid var(--border-strong); color: var(--text-2);
+    box-shadow: 0 4px 14px rgba(0,0,0,.45); opacity: 0; pointer-events: none; transform: translateY(4px);
+    transition: opacity .15s, transform .15s;
+  }
+  #scrollDownBtn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  #scrollDownBtn:hover { background: var(--bg-hover); color: var(--text); }
+
+  #actionDock { max-width: 760px; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .action-card {
+    background: #17171b; border: 1px solid #3a3a44; border-radius: 14px; padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+  }
+  .action-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 500; }
+  .action-diff-wrap { max-height: 220px; overflow: auto; border: 1px solid var(--border-strong); border-radius: 8px; }
+  .action-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+
+  .composer-card {
+    position: relative;
+    max-width: 760px; width: 100%; background: #161619;
+    border: 1px solid #2a2a30; border-radius: 18px;
+    padding: 10px 12px 8px 14px;
+    box-shadow: 0 10px 36px rgba(0,0,0,.5);
+    transition: border-color .14s, background .14s;
+  }
+  .composer-card:focus-within { border-color: #3c3c45; }
+  .composer-card.drag-over { border-color: var(--accent); background: #151924; }
+  .attach-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .attach-row:empty { display: none; }
+  .queue-bar { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+  .queue-bar:empty { display: none; }
+  .queue-item {
+    display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 9px;
+    background: #1c1c21; border: 1px solid #2b2b33; font-size: 12.2px; color: var(--text-2);
+  }
+  .queue-tag {
+    font-size: 10.5px; padding: 1px 6px; border-radius: 5px; background: rgba(78,132,255,.15);
+    color: #93c5fd; flex-shrink: 0;
+  }
+  .queue-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .steer-pill {
+    font-size: 11.5px; padding: 3px 8px; border-radius: 99px;
+    background: #1d1d23; border: 1px solid #2f2f38; color: var(--text-2);
+    white-space: nowrap;
+  }
+  .steer-pill:hover { background: var(--bg-hover); color: var(--text); }
+  .steer-pill.queue { border-color: rgba(78,132,255,.45); color: #93c5fd; }
+  .attach-thumb { position: relative; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); }
+  .attach-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .attach-rm {
+    position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; padding: 0;
+    background: rgba(0,0,0,.78); border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 10px; line-height: 1;
+  }
+
+  /* @file and /command autocomplete popover */
+  .comp-pop {
+    position: absolute; bottom: calc(100% + 6px); left: 0; right: 0;
+    max-height: 240px; overflow-y: auto; background: #16161a;
+    border: 1px solid var(--border-strong); border-radius: 12px; padding: 5px;
+    box-shadow: 0 14px 38px rgba(0,0,0,.65); display: none; z-index: 30;
+  }
+  .comp-pop.open { display: block; }
+  .comp-pop-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 9px; border-radius: 7px; cursor: pointer; font-size: 12.6px; color: var(--text-2);
+  }
+  .comp-pop-item:hover, .comp-pop-item.active { background: var(--bg-hover); color: var(--text); }
+  .comp-pop-main { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12.2px; }
+  .comp-pop-desc { color: var(--muted); font-size: 11.8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+  .comp-pop-empty { padding: 8px 10px; color: var(--muted); font-size: 12px; }
+
+  #promptInput {
+    width: 100%; background: transparent; border: none; padding: 2px 2px 6px; resize: none;
+    min-height: 30px; max-height: 190px; font-size: 14px; line-height: 1.55; color: var(--text); outline: none;
+  }
+  #promptInput::placeholder { color: #676770; }
+
+  .comp-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
+  .comp-left, .comp-right { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .inline-sel-wrap {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 7px;
+    color: var(--text-2); font-size: 12.5px; transition: background .12s;
+  }
+  .inline-sel-wrap:hover { background: var(--bg-hover); }
+  .inline-sel {
+    appearance: none; -webkit-appearance: none; background: transparent; border: none; outline: none;
+    color: var(--text-2); font-size: 12.5px; cursor: pointer; padding: 1px 14px 1px 0; max-width: 185px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23787882' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 1px center;
+    text-overflow: ellipsis;
+  }
+  .inline-sel:hover { color: var(--text); }
+  .inline-sel option { background: #18181b; color: var(--text); }
+  .inline-sel-muted { color: var(--muted); }
+  .sparkle-ic { color: #7aa7ff; }
+
+  /* AGY-style Model trigger & cascaded Usage/Effort popovers */
+  .model-trigger {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px;
+    background: transparent; border: none; color: var(--text); font-size: 12.8px; font-weight: 450;
+    max-width: 310px; min-width: 0; white-space: nowrap;
+  }
+  .model-trigger:hover, .model-trigger.open { background: var(--bg-hover); }
+  .model-trigger .mt-name { overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .model-trigger .mt-lvl { color: var(--muted); font-weight: 400; }
+  .model-trigger .mt-chev { color: var(--muted); width: 12px; height: 12px; flex-shrink: 0; }
+  .ctx-pill {
+    font-size: 11px; color: var(--muted); font-family: var(--mono); padding: 1px 6px;
+    border-radius: 6px; background: rgba(255,255,255,.03); border: 1px solid #222228;
+    white-space: nowrap; margin-left: 2px;
+  }
+
+  .agy-pop {
+    position: fixed; z-index: 56; display: none;
+    background: #141417; border: 1px solid #2a2a31; border-radius: 13px;
+    box-shadow: 0 18px 48px rgba(0,0,0,.72); color: var(--text);
+  }
+  .agy-pop.open { display: block; }
+  .agy-pop.sub-right::before {
+    content: ""; position: absolute; left: -12px; top: 0; bottom: 0; width: 12px;
+  }
+  .agy-pop.sub-left::before {
+    content: ""; position: absolute; right: -12px; top: 0; bottom: 0; width: 12px;
+  }
+
+  #modelPop { width: 320px; padding: 6px; }
+  .mp-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 9px 7px; font-size: 12.2px; color: var(--muted); font-weight: 500;
+  }
+  .mp-icon-btn {
+    background: transparent; border: none; color: var(--muted); padding: 3px; border-radius: 6px;
+    width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .mp-icon-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .mp-icon-btn.spin svg { animation: mpSpin .8s linear infinite; }
+  @keyframes mpSpin { to { transform: rotate(360deg); } }
+
+  .mp-row {
+    width: 100%; display: flex; align-items: center; gap: 9px;
+    padding: 7px 9px; border-radius: 8px; border: none; background: transparent;
+    color: var(--text); font-size: 13.2px; text-align: left; justify-content: flex-start;
+  }
+  .mp-row:hover, .mp-row.hov { background: var(--bg-hover); }
+  .mp-ic { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .mp-main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; }
+  .mp-label { color: #f0f0f4; font-weight: 450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-sub { color: var(--muted); font-size: 12.5px; font-weight: 400; white-space: nowrap; }
+  .mp-right { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); flex-shrink: 0; }
+  .mp-sep { height: 1px; background: #23232a; margin: 5px 4px; }
+
+  #effortPop { min-width: 148px; padding: 5px; }
+  .ep-row {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 6px 10px; border-radius: 7px; border: none; background: transparent;
+    color: var(--text-2); font-size: 12.8px; text-align: left;
+  }
+  .ep-row:hover { background: var(--bg-hover); color: var(--text); }
+  .ep-row.active { color: var(--text); font-weight: 500; }
+
+  #usagePop { width: 312px; padding: 12px 14px 13px; }
+  .up-hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px; font-size: 12.2px; color: var(--muted);
+  }
+  .up-hdr-right { display: inline-flex; align-items: center; gap: 4px; }
+  .up-slot {
+    font-size: 11px; font-family: var(--mono); color: var(--text-2);
+    background: #1d1d22; border: 1px solid #2b2b33; padding: 1px 7px; border-radius: 99px;
+  }
+  .up-sec-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    margin: 0 0 7px; font-size: 13.3px; font-weight: 600; color: #f2f2f5;
+  }
+  .up-sec-meta { font-size: 11px; font-weight: 400; color: var(--muted); font-family: var(--mono); }
+  .up-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 4px 0;
+  }
+  .up-row-l { min-width: 0; }
+  .up-row-title { font-size: 13px; color: #c4c4cc; line-height: 1.35; }
+  .up-row-sub { font-size: 11.6px; color: var(--muted); line-height: 1.35; margin-top: 1px; }
+  .up-row-r {
+    display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+    font-size: 12.8px; color: #c8c8d0; font-variant-numeric: tabular-nums;
+  }
+  .up-val-strong { color: #ececef; font-weight: 500; font-family: var(--mono); font-size: 12.5px; }
+  .up-group { margin-top: 11px; }
+  .up-group:first-child { margin-top: 0; }
+  .up-sep { height: 1px; background: #23232a; margin: 10px 0; }
+  .up-note { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .up-ring { width: 18px; height: 18px; display: block; flex-shrink: 0; }
+
+  .send-circle {
+    width: 31px; height: 31px; border-radius: 50%; padding: 0; flex-shrink: 0;
+    background: var(--accent); border: none; color: #fff;
+  }
+  .send-circle:hover:not(:disabled) { background: var(--accent-hover); }
+  .send-circle:disabled { background: #26262c; color: #63636e; opacity: 1; }
+  .stop-circle {
+    width: 31px; height: 31px; border-radius: 50%; padding: 0; flex-shrink: 0;
+    background: #ececef; border: none; color: #0b0b0c;
+  }
+  .stop-circle:hover { background: #fff; }
+
+  /* Right File Viewer Pane */
+  .splitter {
+    width: 4px; cursor: col-resize; background: transparent; flex-shrink: 0; display: none;
+  }
+  .splitter.open { display: block; }
+  .splitter:hover, .splitter.dragging { background: rgba(78,132,255,.45); }
+
+  .right-pane {
+    width: 43%; min-width: 300px; max-width: 780px; background: var(--bg-pane);
+    border-left: 1px solid var(--border); display: none; flex-direction: column; flex-shrink: 0;
+  }
+  .right-pane.open { display: flex; }
+  .rp-tabs {
+    height: 44px; padding: 0 8px; display: flex; align-items: center; gap: 2px;
+    border-bottom: 1px solid var(--border); background: var(--bg-sidebar); overflow-x: auto;
+  }
+  .rp-tab {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 7px;
+    font-size: 12.5px; color: var(--muted); background: transparent; border: none; white-space: nowrap; max-width: 190px;
+  }
+  .rp-tab:hover { background: var(--bg-surface); color: var(--text-2); }
+  .rp-tab.active { background: var(--bg-surface-2); color: var(--text); }
+  .rp-tab span.tname { overflow: hidden; text-overflow: ellipsis; }
+  .rp-tab .tclose { font-size: 12px; opacity: .55; padding: 0 2px; border-radius: 4px; }
+  .rp-tab .tclose:hover { opacity: 1; background: rgba(255,255,255,.1); }
+  .rp-badge {
+    font-size: 10.5px; font-family: var(--mono); padding: 0 5px; border-radius: 99px;
+    background: rgba(78,132,255,.18); color: #8ab4ff; line-height: 1.5;
+  }
+  .dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
+  .rp-crumb {
+    padding: 6px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--muted); font-family: var(--mono); gap: 8px; min-height: 33px;
+  }
+  .rp-crumb-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rp-crumb-acts { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .rp-body { flex: 1; overflow: auto; display: flex; flex-direction: column; }
+  .tree-list { padding: 8px; }
+  .tree-row {
+    display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 6px;
+    cursor: pointer; font-size: 12.5px; font-family: var(--mono); color: var(--text-2); user-select: none;
+  }
+  .tree-row:hover { background: var(--bg-surface); color: var(--text); }
+  .tree-row.dir { color: var(--text); }
+  .git-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 9px; border-radius: 6px; cursor: pointer; font-size: 12.4px; font-family: var(--mono); color: var(--text-2);
+  }
+  .git-row:hover { background: var(--bg-surface); color: var(--text); }
+  .git-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .git-st { font-size: 11px; font-weight: 600; width: 18px; text-align: center; border-radius: 4px; flex-shrink: 0; }
+  .git-st.M { color: var(--warn); background: rgba(251,191,36,.12); }
+  .git-st.A, .git-st.U { color: var(--ok); background: rgba(52,211,153,.12); }
+  .git-st.D { color: var(--danger); background: rgba(248,113,113,.13); }
+  .git-st.R { color: var(--purple); background: rgba(192,132,252,.13); }
+
+  .code-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.2px; line-height: 1.55; }
+  .code-table td { padding: 0; vertical-align: top; }
+  .code-ln {
+    width: 1%; min-width: 44px; padding: 0 12px 0 10px !important; text-align: right;
+    color: #52525b; user-select: none;
+  }
+  .code-src { padding: 0 14px 0 4px !important; white-space: pre; color: #dcdce2; }
+  .code-table tr:hover { background: rgba(255,255,255,.025); }
+  .code-table tr.code-line-hl { animation: lnFade 2.6s ease-out forwards; }
+  @keyframes lnFade { 0%, 30% { background: rgba(78, 132, 255, 0.28); } 100% { background: transparent; } }
+
+  .md-preview { padding: 20px 26px; }
+  .code-editor {
+    width: 100%; flex: 1; min-height: 100%; border: none !important; border-radius: 0 !important;
+    background: #0c0c0e; color: #e6e6ec; padding: 12px 14px;
+    font-family: var(--mono); font-size: 12.4px; line-height: 1.55; resize: none; outline: none; tab-size: 2;
+  }
+
+  /* Popover menus */
+  .pop-menu {
+    position: absolute; top: 36px; right: 0; min-width: 185px; background: #18181c;
+    border: 1px solid var(--border-strong); border-radius: 10px; padding: 5px;
+    box-shadow: 0 14px 38px rgba(0,0,0,.6); display: none; z-index: 40;
+  }
+  .pop-menu.fixed { position: fixed; top: 0; left: 0; right: auto; min-width: 150px; z-index: 55; }
+  .pop-menu.open { display: block; }
+  .pop-item {
+    width: 100%; justify-content: flex-start; border: none; background: transparent;
+    padding: 7px 10px; border-radius: 6px; font-size: 12.8px; color: var(--text-2);
+  }
+  .pop-item:hover { background: var(--bg-hover); color: var(--text); }
+  .pop-item.danger { color: #fca5a5; }
+  .pop-sep { height: 1px; background: var(--border-strong); margin: 4px 0; }
+
+  /* Modals */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 100%; max-width: 560px; max-height: 82vh; background: #141417; border: 1px solid var(--border-strong); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,.65); }
+  .modal-hdr { padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 500; font-size: 14.5px; }
+  .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+  .modal-foot { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .dir-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 7px; cursor: pointer; font-family: var(--mono); font-size: 12.5px; color: var(--text-2); }
+  .dir-row:hover { background: var(--bg-surface-2); color: var(--text); }
+  .sess-row { border: 1px solid var(--border-strong); border-radius: 9px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; background: #101013; }
+  .sess-meta { color: var(--muted); font-size: 11.5px; font-family: var(--mono); margin-top: 2px; }
+  .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--border-strong); color: var(--text-2); margin-left: 4px; }
+  .tag.ok { border-color: rgba(52,211,153,.4); color: var(--ok); }
+  .tag.warn { border-color: rgba(251,191,36,.4); color: var(--warn); }
+  .tag.danger { border-color: rgba(248,113,113,.4); color: var(--danger); }
+  .set-sec { margin-bottom: 18px; }
+  .set-sec h3 { margin: 0 0 8px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-weight: 500; }
+  .set-kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 12px; }
+  .set-kv span:first-child { color: var(--muted); }
+  .set-kv span:last-child { font-family: var(--mono); font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--text-2); }
+
+  #toast { position: fixed; bottom: 20px; right: 20px; z-index: 95; display: flex; flex-direction: column; gap: 8px; }
+  .toast-item { background: #1c1c21; border: 1px solid var(--border-strong); padding: 8px 13px; border-radius: 9px; font-size: 12.5px; max-width: 340px; box-shadow: 0 10px 28px rgba(0,0,0,.55); color: var(--text); }
+  .toast-item.error { border-color: rgba(248,113,113,.5); color: #fca5a5; }
+  .toast-item.warn { border-color: rgba(251,191,36,.5); color: #fde68a; }
+</style>
+</head>
+<body>
+
+<div id="loginView">
+  <form class="login-card" id="loginForm">
+    <div class="login-logo">
+      <svg class="ic ic-lg sparkle-ic" viewBox="0 0 24 24" style="width:22px;height:22px;fill:currentColor;stroke:none"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6Z"/></svg>
+      <h1>agy-remote</h1>
+    </div>
+    <div class="sub">连接你的远程 Antigravity，操作本机项目目录</div>
+    <div id="loginErr" class="err-box" style="display:none"></div>
+    <div class="field">
+      <label>服务器地址</label>
+      <input type="text" id="inServer" placeholder="https://your-server.example.com/agy-remote" required />
+    </div>
+    <div class="field">
+      <label>槽位账号（Slot）</label>
+      <input type="text" id="inSlot" placeholder="例如 win-a / mac" autocomplete="username" required />
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input type="password" id="inPass" autocomplete="current-password" required />
+    </div>
+    <label class="check-row">
+      <input type="checkbox" id="inRemember" checked />
+      记住登录态（保存可吊销的长期 Refresh Token）
+    </label>
+    <button type="submit" class="primary" style="width:100%;padding:9px;border-radius:10px" id="loginBtn">登录</button>
+  </form>
+</div>
+
+<div id="appView">
+  <aside id="sidebar">
+    <div class="side-top">
+      <div class="side-top-left">
+        <button class="ghost" id="sideToggleIn" title="收起侧边栏">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+        <button class="ghost" id="searchToggleBtn" title="搜索对话">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button class="ghost" id="refreshChatsBtn" title="刷新会话">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
+      <div class="status-pill" id="connPill" title="连接状态">
+        <span class="dot" id="connDot"></span>
+        <span id="slotLabel">-</span>
+      </div>
+    </div>
+
+    <div class="side-new-wrap">
+      <button class="new-conv-btn" id="newChatBtn">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New Conversation</span>
+      </button>
+    </div>
+
+    <div class="side-search" id="sideSearchWrap">
+      <input type="text" id="chatSearchInput" placeholder="搜索对话标题..." />
+    </div>
+
+    <div class="proj-hdr">
+      <span>Projects</span>
+      <button class="ghost" id="addProjBtn" title="打开本地项目文件夹" style="padding:3px">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 10v6M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+      </button>
+    </div>
+
+    <div class="chat-scroll" id="chatList"></div>
+
+    <div class="side-foot">
+      <button class="settings-btn" id="settingsBtn">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+  </aside>
+
+  <section class="center-pane">
+    <div class="top-bar">
+      <div class="top-left">
+        <button class="ghost" id="sideToggleOut" title="展开侧边栏" style="display:none">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+        <div class="crumb">
+          <span class="crumb-proj" id="crumbProj" title="点击切换工作区">选择项目</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-title" id="crumbTitle">New Conversation</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <button class="ghost" id="moreBtn" title="更多操作">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+        </button>
+        <button class="ghost" id="rightToggleBtn" title="打开/关闭右侧文件与变更面板">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>
+        </button>
+        <div class="pop-menu" id="moreMenu">
+          <button class="pop-item" id="menuNewChat">New Conversation</button>
+          <button class="pop-item" id="menuPickWs">切换本地工作区…</button>
+          <button class="pop-item" id="menuRestart">重启远端 agy 进程</button>
+          <div class="pop-sep"></div>
+          <button class="pop-item" id="menuSettings">Settings / 设备管理</button>
+          <button class="pop-item danger" id="menuLogout">退出登录</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusBanner"></div>
+    <div class="minimap" id="minimap"></div>
+    <div id="messages"></div>
+
+    <div class="bottom-float">
+      <button id="scrollDownBtn" title="回到底部">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      </button>
+      <div id="actionDock"></div>
+      <div class="composer-card" id="composerCard">
+        <div class="comp-pop" id="compPop"></div>
+        <div class="queue-bar" id="queueBar"></div>
+        <div class="attach-row" id="attachRow"></div>
+        <textarea id="promptInput" rows="1" placeholder="Ask anything…（@ 引用文件，/ 命令，支持粘贴或拖拽图片）"></textarea>
+        <input type="file" id="imgFileInput" accept="image/*" multiple style="display:none" />
+        <div class="comp-bar">
+          <div class="comp-left">
+            <button class="ghost" id="attachBtn" title="附加图片" style="padding:4px 6px">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <div id="configBar" style="display:flex;align-items:center;gap:2px;min-width:0"></div>
+          </div>
+          <div class="comp-right">
+            <div class="inline-sel-wrap" title="本地工具审批策略">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <select class="inline-sel" id="approvalModeSel">
+                <option value="allow_all">Turbo</option>
+                <option value="allow_edits">Auto Edits</option>
+                <option value="ask_writes" selected>Review</option>
+                <option value="ask_all">Strict</option>
+              </select>
+            </div>
+            <button type="button" class="steer-pill" id="steerModeBtn" style="display:none" title="点击切换运行中发送方式：即时插话 / 排队等待">插话</button>
+            <button class="send-circle" id="sendBtn" title="发送">
+              <svg class="ic" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+            <button class="stop-circle" id="stopBtn" title="停止" style="display:none">
+              <svg class="ic ic-sm" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="splitter" id="splitter"></div>
+  <section class="right-pane" id="rightPane">
+    <div class="rp-tabs" id="rpTabs"></div>
+    <div class="rp-crumb" id="rpCrumb"></div>
+    <div class="rp-body" id="rpBody"></div>
+  </section>
+</div>
+
+<!-- Shared SVG gradient definitions for model icons -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <defs>
+    <linearGradient id="agyGemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f87171"/>
+      <stop offset="33%" stop-color="#fbbf24"/>
+      <stop offset="66%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#4e84ff"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- Shared floating conversation action menu -->
+<div class="pop-menu fixed" id="convMenu">
+  <button class="pop-item" id="cmRename">重命名…</button>
+  <button class="pop-item" id="cmFork">分支对话 (Fork)</button>
+  <div class="pop-sep"></div>
+  <button class="pop-item danger" id="cmHide">隐藏对话</button>
+</div>
+
+<!-- AGY-style Model selector + cascaded Effort / View Usage popovers -->
+<div class="agy-pop" id="modelPop"></div>
+<div class="agy-pop sub-right" id="effortPop"></div>
+<div class="agy-pop sub-right" id="usagePop"></div>
+
+<!-- Folder picker modal -->
+<div class="modal-bg" id="wsModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span>选择本机项目目录</span>
+      <button class="ghost" onclick="closeModal('wsModal')">✕</button>
+    </div>
+    <div style="padding:10px 16px;border-bottom:1px solid var(--border);display:flex;gap:8px">
+      <input type="text" id="wsPathInput" style="flex:1;font-family:var(--mono);font-size:12.5px" placeholder="粘贴路径，如 C:\dev\my-app" />
+      <button id="wsGoBtn">进入</button>
+    </div>
+    <div class="modal-body" id="wsDirList"></div>
+    <div class="modal-foot">
+      <button onclick="closeModal('wsModal')">取消</button>
+      <button class="primary" id="wsConfirmBtn">打开此目录</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings & Devices modal -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span>Settings</span>
+      <button class="ghost" onclick="closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="set-sec">
+        <h3>连接信息</h3>
+        <div id="setConnInfo"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="setReconnBtn">重新连接</button>
+          <button id="setRestartBtn">重启远端 agy</button>
+          <button class="danger-btn" id="setLogoutBtn" style="margin-left:auto">退出登录</button>
+        </div>
+      </div>
+      <div class="set-sec">
+        <h3>本地工具权限（已持久化）</h3>
+        <select class="box-sel" id="setApprovalSel" style="width:100%">
+          <option value="allow_all">Turbo — 全部放行（读写、敏感文件与命令均直接执行）</option>
+          <option value="allow_edits">Auto Edits — 自动放行普通文件读写，命令与敏感文件需确认</option>
+          <option value="ask_writes">Review（默认）— 自动放行只读，写文件与命令需确认</option>
+          <option value="ask_all">Strict — 全部工具调用均需确认</option>
+        </select>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">
+          <code>ws_*</code> 文件工具始终受当前项目目录边界与符号链接防越界保护；Shell 命令无 OS 沙盒。
+        </div>
+      </div>
+      <div class="set-sec" id="setNotifSec">
+        <h3>桌面通知</h3>
+        <div class="set-row">
+          <span id="notifStatusText">后台完成回复或需要审批时发送通知</span>
+          <button id="enableNotifBtn">启用桌面通知</button>
+        </div>
+      </div>
+      <div class="set-sec" id="setHiddenSec" style="display:none">
+        <h3>已隐藏对话</h3>
+        <div class="set-row">
+          <span id="hiddenCountText"></span>
+          <button id="unhideAllBtn">全部恢复</button>
+        </div>
+      </div>
+      <div class="set-sec">
+        <h3>已登录设备与会话</h3>
+        <div id="devList"><div style="color:var(--muted);font-size:12.5px">加载中…</div></div>
+        <div style="margin-top:8px">
+          <button class="danger-btn" id="revokeOthersBtn" style="font-size:12px">踢掉其他全部设备</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = null;
+let renderQueued = false;
+const openDetails = new Set();
+const elicitDrafts = {};
+let isComposing = false;
+let browseCurrent = '';
+let sidebarCollapsed = false;
+let searchQuery = '';
+let pendingImages = []; // { name, mime_type, data }
+
+// Incremental message reconciliation
+const msgNodes = new Map(); // id -> { el, sig, kind, subSig }
+const itemById = new Map(); // id -> item
+let lastRenderedItems = [];
+let mermaidSeq = 0;
+
+// Shared conversation context menu
+let convMenuTarget = null; // { sid, title }
+
+// Steering / queue mode while busy & dismissed update version
+let busySendMode = 'steer'; // 'steer' | 'queue'
+let dismissedUpdateVer = '';
+
+// Model & Usage cascaded popover state
+let modelPopOpen = false;
+let activeSubPop = ''; // '' | 'effort' | 'usage'
+let hoveredModelVal = '';
+let subPopTimer = null;
+let usageData = null;
+let usageLoading = false;
+let usageError = '';
+let usageFetchedAt = 0;
+
+// Composer autocomplete (@file / slash command)
+let popState = { open: false, mode: '', start: 0, end: 0, items: [], idx: 0 };
+let fileSearchTimer = null;
+let fileSearchSeq = 0;
+
+// Right file viewer pane state
+let rightOpen = false;
+let activeTab = '__files__'; // '__files__' | '__changes__' | file rel path
+let openTabs = []; // [{ path, content, diff, viewMode: 'code'|'diff'|'preview', loading, error, editing, draft, dirty, pendingLine, rev }]
+let treeCache = {}; // relDir -> entries[]
+let treeRev = 0;
+let expandedDirs = new Set(['.']);
+let lastDiffByPath = {};
+let gitState = { is_repo: false, branch: '', files: [], loading: false, error: '', rev: 0 };
+let lastRpBodySig = '';
+
+const IC_CHEV = '<svg class="ic ic-sm chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
+const IC_FOLDER = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+const IC_FILE = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>';
+const IC_TERM = '<svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>';
+const IC_EDIT = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const IC_TRASH = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+const IC_MOVE = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+const IC_SEARCH = '<svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+const IC_GIT = '<svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>';
+const IC_SPARKLE = '<svg class="ic ic-sm sparkle-ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6Z"/></svg>';
+const IC_PLUS = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+const IC_X = '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const IC_MORE = '<svg class="ic ic-xs" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
+const IC_COPY = '<svg class="ic ic-xs" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const IC_RETRY = '<svg class="ic ic-xs" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+
+if (window.mermaid) {
+  try {
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'dark',
+      securityLevel: 'strict',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
+    });
+  } catch (e) { console.warn('mermaid init failed', e); }
+}
+
+function toast(msg, level = 'info') {
+  const el = document.createElement('div');
+  el.className = 'toast-item ' + level;
+  el.textContent = msg;
+  $('toast').appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+function copyText(txt, label = '已复制') {
+  if (!navigator.clipboard) {
+    toast('当前浏览器不支持剪贴板 API', 'warn');
+    return;
+  }
+  navigator.clipboard.writeText(String(txt ?? '')).then(() => toast(label)).catch(() => toast('复制失败', 'error'));
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts,
+  });
+  const text = await res.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch { data = { error: text }; }
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function fastSig(s) {
+  const str = String(s ?? '');
+  const n = str.length;
+  if (n <= 48) return n + ':' + str;
+  return n + ':' + str.slice(0, 16) + '|' + str.slice(n >> 1, (n >> 1) + 12) + '|' + str.slice(-24);
+}
+
+function baseName(p) {
+  if (!p) return '';
+  const clean = String(p).replace(/[\\/]+$/, '');
+  const parts = clean.split(/[\\/]/);
+  return parts[parts.length - 1] || clean;
+}
+
+function isMarkdownPath(p) {
+  return /\.(md|markdown|mdx)$/i.test(String(p || ''));
+}
+
+function fmtRelTime(iso) {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (isNaN(t)) return '';
+  const diff = Math.max(0, Math.floor((Date.now() - t) / 1000));
+  if (diff < 60) return 'now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h';
+  if (diff < 86400 * 14) return Math.floor(diff / 86400) + 'd';
+  return Math.floor(diff / (86400 * 7)) + 'w';
+}
+
+function fmtDur(sec) {
+  if (!sec || sec < 1) return '';
+  if (sec < 60) return sec + 's';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return s ? `${m}m ${s}s` : `${m}m`;
+}
+
+function renderDiff(diff) {
+  if (!diff) return '';
+  return '<div class="diff">' + diff.split('\n').map(l => {
+    let cls = 'diff-line';
+    if (l.startsWith('+++') || l.startsWith('---') || l.startsWith('@@')) cls += ' diff-hunk';
+    else if (l.startsWith('+')) cls += ' diff-add';
+    else if (l.startsWith('-')) cls += ' diff-del';
+    return `<div class="${cls}">${esc(l)}</div>`;
+  }).join('') + '</div>';
+}
+
+// --- Rich Markdown + LaTeX + Syntax Highlighting + Mermaid ---
+const EXT_LANG = {
+  js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
+  ts: 'typescript', tsx: 'typescript', mts: 'typescript',
+  py: 'python', go: 'go', rs: 'rust', rb: 'ruby', php: 'php',
+  java: 'java', kt: 'kotlin', kts: 'kotlin', swift: 'swift',
+  c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp', cs: 'csharp',
+  sh: 'bash', bash: 'bash', zsh: 'bash', ps1: 'powershell', bat: 'dos', cmd: 'dos',
+  json: 'json', jsonc: 'json', yml: 'yaml', yaml: 'yaml', toml: 'ini', ini: 'ini',
+  xml: 'xml', html: 'xml', htm: 'xml', svg: 'xml', vue: 'xml',
+  css: 'css', scss: 'scss', less: 'less', sql: 'sql', md: 'markdown',
+  dockerfile: 'dockerfile', makefile: 'makefile', mk: 'makefile',
+  nginx: 'nginx', conf: 'ini', diff: 'diff', patch: 'diff',
+  lua: 'lua', r: 'r', dart: 'dart', zig: 'rust', proto: 'protobuf',
+};
+
+function langFromPath(p) {
+  const bn = baseName(p).toLowerCase();
+  if (bn === 'dockerfile' || bn.startsWith('dockerfile.')) return 'dockerfile';
+  if (bn === 'makefile' || bn === 'gnumakefile') return 'makefile';
+  const ext = bn.includes('.') ? bn.split('.').pop() : '';
+  return EXT_LANG[ext] || '';
+}
+
+function autoCloseFence(src) {
+  const lines = src.split('\n');
+  let openChar = '', openLen = 0, openPrefix = '';
+  for (const line of lines) {
+    const m = line.match(/^([ \t]*(?:>[ \t]?)*)([`~]{3,})(.*)$/);
+    if (!m) continue;
+    const [, prefix, fence, rest] = m;
+    const ch = fence[0];
+    if (!openChar) {
+      if (ch === '`' && rest.includes('`')) continue; // inline code on single line
+      openChar = ch; openLen = fence.length; openPrefix = prefix;
+    } else if (ch === openChar && fence.length >= openLen && /^\s*$/.test(rest)) {
+      openChar = ''; openLen = 0; openPrefix = '';
+    }
+  }
+  if (openChar) {
+    return src + (src.endsWith('\n') ? '' : '\n') + openPrefix + openChar.repeat(openLen);
+  }
+  return src;
+}
+
+function renderKatexSafe(tex, displayMode) {
+  const raw = tex.trim();
+  let html = '';
+  if (window.katex) {
+    try {
+      html = katex.renderToString(raw, { displayMode, throwOnError: false, strict: 'ignore', trust: false });
+    } catch {
+      html = `<code>${esc(raw)}</code>`;
+    }
+  } else {
+    html = `<code>${esc(raw)}</code>`;
+  }
+  const tag = displayMode ? 'div' : 'span';
+  const cls = displayMode ? 'katex-copy katex-block' : 'katex-copy';
+  return `<${tag} class="${cls}" data-tex="${esc(raw)}" title="点击复制 TeX">${html}</${tag}>`;
+}
+
+function renderRichMarkdown(md) {
+  let src = String(md || '').replace(/\r\n/g, '\n');
+  src = autoCloseFence(src);
+
+  let nonce = 'AGYPH';
+  while (src.includes(nonce)) nonce += 'Q';
+
+  // 1. Protect fenced code blocks & inline code spans before math extraction
+  const codeBlocks = [];
+  {
+    const lines = src.split('\n');
+    const out = [];
+    let inFence = false, fChar = '', fLen = 0, fPrefix = '', buf = [];
+    for (const line of lines) {
+      const m = line.match(/^([ \t]*(?:>[ \t]?)*)([`~]{3,})(.*)$/);
+      if (!inFence && m && !(m[2][0] === '`' && m[3].includes('`'))) {
+        inFence = true; fChar = m[2][0]; fLen = m[2].length; fPrefix = m[1];
+        buf = [line];
+      } else if (inFence) {
+        buf.push(line);
+        if (m && m[2][0] === fChar && m[2].length >= fLen && /^\s*$/.test(m[3])) {
+          const idx = codeBlocks.length;
+          codeBlocks.push(buf.join('\n'));
+          out.push(`${nonce}CB${idx}X`);
+          inFence = false; buf = [];
+        }
+      } else {
+        out.push(line);
+      }
+    }
+    if (inFence) {
+      const idx = codeBlocks.length;
+      codeBlocks.push(buf.join('\n'));
+      out.push(`${nonce}CB${idx}X`);
+    }
+    src = out.join('\n');
+  }
+
+  const codeSpans = [];
+  src = src.replace(/(`+)([^\n]*?[^`])\1(?!`)/g, (m, ticks, inner) => {
+    if (inner.includes(ticks)) return m;
+    const idx = codeSpans.length;
+    codeSpans.push(m);
+    return `${nonce}CS${idx}X`;
+  });
+
+  // 2. Extract math expressions into placeholders
+  const mathBlocks = [];
+  const mathInlines = [];
+  const pushMath = (tex, display) => {
+    if (!tex.trim()) return null;
+    if (display) {
+      const idx = mathBlocks.length;
+      mathBlocks.push(renderKatexSafe(tex, true));
+      return `${nonce}MB${idx}X`;
+    }
+    const idx = mathInlines.length;
+    mathInlines.push(renderKatexSafe(tex, false));
+    return `${nonce}MI${idx}X`;
+  };
+
+  // Display $$...$$
+  src = src.replace(/(^|[^\\])\$\$([\s\S]+?)\$\$/g, (m, pre, tex) => {
+    const ph = pushMath(tex, true);
+    return ph ? pre + ph : m;
+  });
+  // Display \[...\]
+  src = src.replace(/(^|[^\\])\\\[([\s\S]+?)\\\]/g, (m, pre, tex) => {
+    const ph = pushMath(tex, true);
+    return ph ? pre + ph : m;
+  });
+  // Inline \(...\)
+  src = src.replace(/(^|[^\\])\\\(([^\n]+?)\\\)/g, (m, pre, tex) => {
+    const ph = pushMath(tex, false);
+    return ph ? pre + ph : m;
+  });
+  // Inline $...$ (avoid \$100, $ 5, 5 $, $100$200, and newlines)
+  src = src.replace(/(^|[^\\$])\$(?!\$)([^\s$\n](?:[^$\n]*?[^\s$\\])?)\$(?![$\d])/g, (m, pre, tex) => {
+    // Skip pure numbers or trailing punctuation like $100
+    if (/^\d+(?:[.,]\d+)*$/.test(tex.trim())) return m;
+    const ph = pushMath(tex, false);
+    return ph ? pre + ph : m;
+  });
+
+  // 3. Restore code spans & fenced code blocks for marked to parse natively
+  const csRe = new RegExp(`${nonce}CS(\\d+)X`, 'g');
+  src = src.replace(csRe, (_, i) => codeSpans[+i]);
+  for (let i = 0; i < codeBlocks.length; i++) {
+    src = src.replace(`${nonce}CB${i}X`, () => codeBlocks[i]);
+  }
+
+  // 4. Parse Markdown with marked (GFM) & sanitize with DOMPurify
+  let html = '';
+  if (window.marked && typeof marked.parse === 'function') {
+    html = marked.parse(src, { gfm: true, breaks: true });
+  } else {
+    html = '<p>' + esc(src).replace(/\n/g, '<br/>') + '</p>';
+  }
+  if (window.DOMPurify) {
+    html = DOMPurify.sanitize(html, {
+      USE_PROFILES: { html: true },
+      ADD_ATTR: ['target', 'rel'],
+      ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|file):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+    });
+  }
+
+  // 5. Substitute KaTeX blocks (unwrap solo <p> around display math)
+  const mbParaRe = new RegExp(`<p>\\s*${nonce}MB(\\d+)X\\s*</p>`, 'g');
+  html = html.replace(mbParaRe, (_, i) => mathBlocks[+i]);
+  const mbRe = new RegExp(`${nonce}MB(\\d+)X`, 'g');
+  html = html.replace(mbRe, (_, i) => mathBlocks[+i]);
+  const miRe = new RegExp(`${nonce}MI(\\d+)X`, 'g');
+  html = html.replace(miRe, (_, i) => mathInlines[+i]);
+  return html;
+}
+
+const KNOWN_ROOT_FILES = new Set(['readme.md', 'agents.md', 'claude.md', 'go.mod', 'go.sum', 'package.json', 'tsconfig.json', 'cargo.toml', 'pyproject.toml', 'requirements.txt', 'makefile', 'dockerfile', 'license', '.gitignore']);
+
+function parseWorkspaceRef(raw) {
+  const s = String(raw || '').trim();
+  if (!s || /\s/.test(s) || s.length > 220) return null;
+  if (/^(https?:|mailto:|\/api\/|\/vendor\/|--?)/.test(s)) return null;
+  let path = s;
+  let line = 0;
+  const hashM = path.match(/#L(\d+)(?:-L?\d+)?$/);
+  if (hashM) {
+    line = parseInt(hashM[1], 10);
+    path = path.slice(0, -hashM[0].length);
+  } else {
+    const colM = path.match(/:(\d+)(?::\d+)?$/);
+    if (colM && !/^[A-Za-z]:$/.test(path)) {
+      line = parseInt(colM[1], 10);
+      path = path.slice(0, -colM[0].length);
+    }
+  }
+  if (!path || path.startsWith('..') || path.includes('..')) return null;
+  if (path.includes('/')) {
+    if (path.startsWith('/')) {
+      // Allow only if it sits inside current workspace
+      const ws = (state?.workspace || '').replace(/\\/g, '/').replace(/\/+$/, '');
+      if (!ws || !path.startsWith(ws + '/')) return null;
+    }
+    if (!/\/[^/]+\.[A-Za-z0-9]{1,10}$/.test(path) && !KNOWN_ROOT_FILES.has(baseName(path).toLowerCase())) return null;
+    return { path, line };
+  }
+  if (KNOWN_ROOT_FILES.has(path.toLowerCase())) return { path, line };
+  return null;
+}
+
+const ALERT_LABELS = { note: 'NOTE', tip: 'TIP', important: 'IMPORTANT', warning: 'WARNING', caution: 'CAUTION' };
+
+function enhanceMarkdownDOM(root) {
+  // Tables
+  root.querySelectorAll('table').forEach(tbl => {
+    if (tbl.parentElement && tbl.parentElement.classList.contains('md-table-wrap')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'md-table-wrap';
+    tbl.parentNode.insertBefore(wrap, tbl);
+    wrap.appendChild(tbl);
+  });
+
+  // GFM alerts
+  root.querySelectorAll('blockquote').forEach(bq => {
+    const firstP = bq.querySelector(':scope > p:first-child');
+    if (!firstP) return;
+    const html = firstP.innerHTML;
+    const m = html.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:<br\s*\/?>|\s*\n|\s+)?/i);
+    if (!m) return;
+    const kind = m[1].toLowerCase();
+    bq.classList.add('md-alert', 'md-alert-' + kind);
+    const title = document.createElement('div');
+    title.className = 'md-alert-title';
+    title.textContent = ALERT_LABELS[kind] || m[1].toUpperCase();
+    const rest = html.slice(m[0].length);
+    if (rest.trim()) {
+      firstP.innerHTML = rest;
+      bq.insertBefore(title, firstP);
+    } else {
+      bq.replaceChild(title, firstP);
+    }
+  });
+
+  // Task list items
+  root.querySelectorAll('li > input[type="checkbox"]').forEach(cb => {
+    cb.disabled = true;
+    if (cb.parentElement) cb.parentElement.classList.add('task-item');
+  });
+
+  // Links (file:// & external)
+  root.querySelectorAll('a[href]').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    if (href.startsWith('file://')) {
+      let fp = decodeURIComponent(href.slice(7));
+      // On Windows file:///C:/... -> C:/...
+      if (/^\/[A-Za-z]:\//.test(fp)) fp = fp.slice(1);
+      let line = 0;
+      const hm = fp.match(/#L(\d+)(?:-L?\d+)?$/);
+      if (hm) { line = parseInt(hm[1], 10); fp = fp.slice(0, -hm[0].length); }
+      else {
+        const cm = fp.match(/:(\d+)(?::\d+)?$/);
+        if (cm) { line = parseInt(cm[1], 10); fp = fp.slice(0, -cm[0].length); }
+      }
+      a.setAttribute('href', '#');
+      a.classList.add('tool-link');
+      a.dataset.openFile = fp;
+      if (line > 0) a.dataset.openLine = String(line);
+      a.removeAttribute('target');
+    } else if (/^https?:\/\//i.test(href)) {
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noreferrer noopener');
+    }
+  });
+
+  // Fenced code blocks & Mermaid
+  root.querySelectorAll('pre').forEach(pre => {
+    const code = pre.querySelector(':scope > code');
+    if (!code) return;
+    const cls = code.className || '';
+    const lm = cls.match(/language-([A-Za-z0-9_+-]+)/);
+    const langRaw = lm ? lm[1].toLowerCase() : '';
+    const raw = code.textContent || '';
+    if (langRaw === 'mermaid') {
+      const box = document.createElement('div');
+      box.className = 'mermaid-box';
+      box.dataset.mermaidSrc = raw.trim();
+      box.dataset.mermaidRendered = '0';
+      box.innerHTML = '<div class="mermaid-pending">Mermaid 图表（等待渲染…）</div>';
+      pre.replaceWith(box);
+      return;
+    }
+    const lang = EXT_LANG[langRaw] || langRaw;
+    if (window.hljs && lang && hljs.getLanguage(lang) && raw.length < 120000) {
+      try {
+        code.innerHTML = hljs.highlight(raw, { language: lang, ignoreIllegals: true }).value;
+        code.classList.add('hljs');
+      } catch {}
+    }
+    const hdr = document.createElement('div');
+    hdr.className = 'code-hdr';
+    hdr.innerHTML = `<span>${esc(langRaw || 'text')}</span><button type="button" class="copy-btn">Copy</button>`;
+    pre.insertBefore(hdr, code);
+  });
+
+  // Auto-link inline workspace file paths
+  root.querySelectorAll('code').forEach(c => {
+    if (c.closest('pre, a, .katex-copy')) return;
+    const ref = parseWorkspaceRef(c.textContent);
+    if (!ref) return;
+    const a = document.createElement('a');
+    a.href = '#';
+    a.className = 'tool-link code-file-link';
+    a.dataset.openFile = ref.path;
+    if (ref.line > 0) a.dataset.openLine = String(ref.line);
+    c.parentNode.insertBefore(a, c);
+    a.appendChild(c);
+  });
+}
+
+async function renderMermaidIn(root) {
+  if (!window.mermaid || !root) return;
+  const boxes = root.querySelectorAll('.mermaid-box[data-mermaid-rendered="0"]');
+  for (const box of boxes) {
+    const src = box.dataset.mermaidSrc || '';
+    if (!src) continue;
+    box.dataset.mermaidRendered = '1';
+    try {
+      const id = 'agy-mmd-' + (++mermaidSeq);
+      const { svg } = await mermaid.render(id, src);
+      box.innerHTML = svg;
+    } catch (err) {
+      box.innerHTML = `<pre class="mermaid-err">Mermaid 渲染失败: ${esc(err?.message || err)}\n\n${esc(src)}</pre>`;
+    }
+  }
+}
+
+function renderMarkdownInto(container, md, isStreaming) {
+  container.innerHTML = renderRichMarkdown(md);
+  enhanceMarkdownDOM(container);
+  if (!isStreaming) {
+    renderMermaidIn(container);
+  }
+}
+
+// Split highlight.js HTML across lines while keeping open <span> tags balanced per line
+function splitHighlightedLines(html) {
+  const rawLines = html.split('\n');
+  const openTags = [];
+  return rawLines.map(line => {
+    const prefix = openTags.join('');
+    const tagRe = /<(\/?span)([^>]*)>/g;
+    let m;
+    while ((m = tagRe.exec(line)) !== null) {
+      if (m[1] === 'span') openTags.push(`<span${m[2]}>`);
+      else if (openTags.length) openTags.pop();
+    }
+    const suffix = '</span>'.repeat(openTags.length);
+    return prefix + line + suffix;
+  });
+}
+
+function toolMeta(name) {
+  switch (name) {
+    case 'ws_read_file': return { icon: IC_FILE, verb: 'Read' };
+    case 'ws_write_file': return { icon: IC_EDIT, verb: 'Write' };
+    case 'ws_edit_file': return { icon: IC_EDIT, verb: 'Edit' };
+    case 'ws_multi_edit': return { icon: IC_EDIT, verb: 'Multi Edit' };
+    case 'ws_delete_path': return { icon: IC_TRASH, verb: 'Delete' };
+    case 'ws_move_path': return { icon: IC_MOVE, verb: 'Move' };
+    case 'ws_list_dir': return { icon: IC_FOLDER, verb: 'List' };
+    case 'ws_glob': return { icon: IC_SEARCH, verb: 'Find' };
+    case 'ws_grep': return { icon: IC_SEARCH, verb: 'Search' };
+    case 'ws_run_command': return { icon: IC_TERM, verb: 'Run' };
+    default: return { icon: IC_TERM, verb: name || 'Tool' };
+  }
+}
+
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
+
+function renderSidebarProjects() {
+  const el = $('chatList');
+  const chats = (state.chats || []).filter(c => !searchQuery || c.title.toLowerCase().includes(searchQuery.toLowerCase()));
+  const recent = state.recent_workspaces || [];
+  const sig = JSON.stringify([state.workspace, state.current_chat_id, state.os, searchQuery, recent, chats.map(c => [c.session_id, c.title, c.updated_at, c.workspace])]);
+  if (el.dataset.sig === sig) return;
+  el.dataset.sig = sig;
+
+  const groups = new Map();
+  for (const w of recent) groups.set(w, []);
+  if (state.workspace && !groups.has(state.workspace)) groups.set(state.workspace, []);
+  const orphan = [];
+  for (const c of chats) {
+    if (c.workspace && groups.has(c.workspace)) groups.get(c.workspace).push(c);
+    else if (c.workspace) groups.set(c.workspace, [c]);
+    else orphan.push(c);
+  }
+  if (orphan.length) {
+    if (state.workspace && groups.has(state.workspace)) {
+      groups.get(state.workspace).push(...orphan);
+    } else {
+      groups.set('', orphan);
+    }
+  }
+
+  let html = '';
+  for (const [wsPath, list] of groups.entries()) {
+    const isCur = wsPath && wsPath === state.workspace;
+    const label = wsPath ? baseName(wsPath) : 'Conversations';
+    const sub = isCur ? `<span class="proj-sub">· ${state.os === 'windows' ? 'Windows' : state.os === 'darwin' ? 'Mac' : 'Linux'}</span>` : '';
+    const rows = list.map(c =>
+      `<div class="conv-row ${c.session_id === state.current_chat_id ? 'active' : ''}" data-sid="${esc(c.session_id)}" data-title="${esc(c.title)}" title="${esc(c.title)}">
+        <span class="conv-title">${esc(c.title)}</span>
+        <span class="conv-time">${esc(fmtRelTime(c.updated_at))}</span>
+        <span class="conv-more" data-conv-menu="${esc(c.session_id)}" title="更多">${IC_MORE}</span>
+      </div>`
+    ).join('');
+    html += `<div class="proj-group">
+      ${wsPath ? `<div class="proj-row ${isCur ? 'current' : ''}" data-ws="${esc(wsPath)}" title="${esc(wsPath)}">
+        ${IC_FOLDER}
+        <span class="proj-name">${esc(label)} ${sub}</span>
+        <span class="proj-actions">
+          <span class="proj-act-btn" data-new-in="${esc(wsPath)}" title="在此项目新建对话">${IC_PLUS}</span>
+          <span class="proj-act-btn del" data-rm-ws="${esc(wsPath)}" title="从侧边栏移除项目">${IC_X}</span>
+        </span>
+      </div>` : `<div class="proj-row"><span class="proj-name">${esc(label)}</span></div>`}
+      ${rows}
+    </div>`;
+  }
+  if (!html) {
+    html = `<div style="padding:14px 12px;color:var(--muted);font-size:12.5px">点击上方文件夹图标打开一个本机项目。</div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderAttachments() {
+  $('attachRow').innerHTML = pendingImages.map((img, i) =>
+    `<div class="attach-thumb" title="${esc(img.name || 'image')}">
+      <img src="data:${esc(img.mime_type)};base64,${img.data}" />
+      <button class="attach-rm" type="button" data-rm-img="${i}">×</button>
+    </div>`
+  ).join('');
+}
+
+const IC_GEM_COLOR = '<svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px;fill:url(#agyGemGrad);stroke:none"><path d="M12 1.8L14.5 9.5L22.2 12L14.5 14.5L12 22.2L9.5 14.5L1.8 12L9.5 9.5Z"/></svg>';
+const IC_CLAUDE = '<svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#e07a52;stroke-width:2;stroke-linecap:round"><path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3L5.3 18.7M8.3 3.2l7.4 17.6M3.2 15.7l17.6-7.4"/></svg>';
+const IC_GAUGE = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0Z"/></svg>';
+const IC_CHECK = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+const IC_CHEV_DN = '<svg class="ic mt-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+
+function modelIconHTML(val) {
+  const v = String(val || '').toLowerCase();
+  if (v.includes('orchestrator')) return '<span class="mp-ic"></span>';
+  if (v.includes('claude')) return `<span class="mp-ic">${IC_CLAUDE}</span>`;
+  if (v.includes('gemini')) return `<span class="mp-ic">${IC_GEM_COLOR}</span>`;
+  return `<span class="mp-ic">${IC_SPARKLE}</span>`;
+}
+
+function fmtTokens(n) {
+  const v = Number(n || 0);
+  if (v >= 1000000) return (v >= 10000000 ? Math.round(v / 1000000) : +(v / 1000000).toFixed(1)) + 'M';
+  if (v >= 1000) return (v >= 100000 ? Math.round(v / 1000) : +(v / 1000).toFixed(1)) + 'k';
+  return String(v);
+}
+
+function fmtResetIn(iso) {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (isNaN(ts)) return '';
+  let sec = Math.floor((ts - Date.now()) / 1000);
+  if (sec <= 0) return 'Resets soon';
+  const d = Math.floor(sec / 86400); sec %= 86400;
+  const h = Math.floor(sec / 3600); sec %= 3600;
+  const m = Math.floor(sec / 60);
+  if (d > 0) return `Resets in ${d}d ${h}h`;
+  if (h > 0) return `Resets in ${h}h ${m}m`;
+  return `Resets in ${Math.max(1, m)}m`;
+}
+
+function quotaRingSVG(frac) {
+  const f = Math.max(0, Math.min(1, Number(frac || 0)));
+  const r = 7.2;
+  const c = 2 * Math.PI * r;
+  const off = c * (1 - f);
+  const col = f >= 0.4 ? '#5ea862' : (f >= 0.15 ? '#e5a93c' : '#e06060');
+  return `<svg class="up-ring" viewBox="0 0 20 20"><circle cx="10" cy="10" r="${r}" fill="none" stroke="#2a2a32" stroke-width="2"/><circle cx="10" cy="10" r="${r}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" stroke-linecap="round" transform="rotate(-90 10 10)"/></svg>`;
+}
+
+function renderConfigBar() {
+  const cb = $('configBar');
+  const opts = state.config_options || [];
+  const modelOpt = opts.find(o => o.id === 'model');
+  const thoughtOpt = opts.find(o => o.id === 'thought_level');
+  const extraOpts = opts.filter(o => o.id !== 'model' && o.id !== 'thought_level' && o.id !== 'mode');
+  const ctxUsed = state.context_used || 0;
+  const ctxSize = state.context_size || 0;
+  const sig = JSON.stringify([
+    opts.map(o => [o.id, o.current_value, (o.choices||[]).map(c => c.value)]),
+    !!state.workspace, state.conn_state, modelPopOpen, ctxUsed, ctxSize,
+  ]);
+  if (cb.dataset.sig === sig) return;
+  cb.dataset.sig = sig;
+
+  let curModelName = state.conn_state === 'connected' ? 'Select model' : 'Connecting…';
+  let curModelVal = '';
+  if (modelOpt) {
+    curModelVal = modelOpt.current_value || '';
+    const ch = (modelOpt.choices || []).find(c => c.value === curModelVal);
+    if (ch) curModelName = ch.name;
+    else if (curModelVal) curModelName = curModelVal;
+  }
+  let curLvlName = '';
+  if (thoughtOpt) {
+    const ch = (thoughtOpt.choices || []).find(c => c.value === thoughtOpt.current_value);
+    if (ch) curLvlName = ch.name;
+  }
+
+  const triggerHtml = `<button type="button" class="model-trigger ${modelPopOpen ? 'open' : ''}" id="modelTriggerBtn" title="切换模型 / 查看用量">
+    ${curModelVal ? modelIconHTML(curModelVal) : `<span class="mp-ic">${IC_SPARKLE}</span>`}
+    <span class="mt-name">${esc(curModelName)}</span>
+    ${curLvlName ? `<span class="mt-lvl">${esc(curLvlName)}</span>` : ''}
+    ${IC_CHEV_DN}
+  </button>`;
+
+  const extrasHtml = extraOpts.map(o => {
+    const choicesHtml = (o.choices || []).map(ch =>
+      `<option value="${esc(ch.value)}" ${ch.value === o.current_value ? 'selected' : ''}>${esc(ch.name)}</option>`
+    ).join('');
+    return `<div class="inline-sel-wrap" title="${esc(o.name)}">
+      <select class="inline-sel inline-sel-muted" data-cfg="${esc(o.id)}" style="max-width:120px">${choicesHtml}</select>
+    </div>`;
+  }).join('');
+
+  const ctxHtml = (ctxSize > 0 && ctxUsed > 0)
+    ? `<span class="ctx-pill" title="当前会话上下文占用">${esc(fmtTokens(ctxUsed))}/${esc(fmtTokens(ctxSize))}</span>`
+    : '';
+
+  cb.innerHTML = triggerHtml + extrasHtml + ctxHtml;
+  const tb = $('modelTriggerBtn');
+  if (tb) {
+    tb.addEventListener('click', e => {
+      e.stopPropagation();
+      if (modelPopOpen) closeModelPop();
+      else openModelPop();
+    });
+  }
+  if (modelPopOpen) renderModelPop();
+}
+
+function positionSubPop(pop, anchorRect, alignBottom) {
+  const mp = $('modelPop').getBoundingClientRect();
+  pop.classList.add('open');
+  const pw = pop.offsetWidth || 300;
+  const ph = pop.offsetHeight || 200;
+  const gap = 6;
+  let left = mp.right + gap;
+  pop.classList.remove('sub-left', 'sub-right');
+  if (left + pw + 8 <= window.innerWidth) {
+    pop.classList.add('sub-right');
+  } else if (mp.left - gap - pw >= 8) {
+    left = mp.left - gap - pw;
+    pop.classList.add('sub-left');
+  } else {
+    left = Math.max(8, window.innerWidth - pw - 8);
+    pop.classList.add('sub-right');
+  }
+  let top = alignBottom ? (mp.bottom - ph) : (anchorRect.top - 5);
+  top = Math.max(8, Math.min(window.innerHeight - ph - 8, top));
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+
+function hideSubPops() {
+  clearTimeout(subPopTimer);
+  activeSubPop = '';
+  hoveredModelVal = '';
+  $('effortPop').classList.remove('open');
+  $('usagePop').classList.remove('open');
+  $('modelPop').querySelectorAll('.mp-row.hov').forEach(el => el.classList.remove('hov'));
+}
+
+function closeModelPop() {
+  if (!modelPopOpen) return;
+  modelPopOpen = false;
+  hideSubPops();
+  $('modelPop').classList.remove('open');
+  const tb = $('modelTriggerBtn');
+  if (tb) tb.classList.remove('open');
+}
+
+function openModelPop() {
+  $('moreMenu').classList.remove('open');
+  $('convMenu').classList.remove('open');
+  closeCompPop();
+  modelPopOpen = true;
+  renderModelPop();
+  const pop = $('modelPop');
+  const tb = $('modelTriggerBtn');
+  if (tb) {
+    tb.classList.add('open');
+    const r = tb.getBoundingClientRect();
+    pop.classList.add('open');
+    const pw = pop.offsetWidth || 320;
+    const ph = pop.offsetHeight || 280;
+    const left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left - 8));
+    const top = Math.max(8, r.top - ph - 8);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+  if (!usageData || (Date.now() - usageFetchedAt > 60000)) {
+    fetchUsage(false);
+  }
+}
+
+function renderModelPop() {
+  const pop = $('modelPop');
+  const opts = state?.config_options || [];
+  const modelOpt = opts.find(o => o.id === 'model');
+  const thoughtOpt = opts.find(o => o.id === 'thought_level');
+  const hasLevels = !!(thoughtOpt && (thoughtOpt.choices || []).length > 0);
+  const curModel = modelOpt?.current_value || '';
+  const curLvlChoice = (thoughtOpt?.choices || []).find(c => c.value === thoughtOpt?.current_value);
+  const curLvlName = curLvlChoice ? curLvlChoice.name : '';
+
+  let listHtml = '';
+  if (modelOpt && (modelOpt.choices || []).length > 0) {
+    listHtml = modelOpt.choices.map(ch => {
+      const isSel = ch.value === curModel;
+      const isHov = activeSubPop === 'effort' && hoveredModelVal === ch.value;
+      const subTxt = isSel && curLvlName ? `<span class="mp-sub">${esc(curLvlName)}</span>` : '';
+      const rightHtml = isSel
+        ? `${IC_CHECK}${hasLevels ? IC_CHEV : ''}`
+        : (hasLevels ? IC_CHEV : '');
+      return `<button type="button" class="mp-row ${isHov ? 'hov' : ''}" data-mval="${esc(ch.value)}">
+        ${modelIconHTML(ch.value)}
+        <span class="mp-main"><span class="mp-label">${esc(ch.name)}</span>${subTxt}</span>
+        <span class="mp-right">${rightHtml}</span>
+      </button>`;
+    }).join('');
+  } else {
+    listHtml = `<button type="button" class="mp-row" id="mpLoadModelsBtn">
+      <span class="mp-ic">${IC_SPARKLE}</span>
+      <span class="mp-main"><span class="mp-label">${state?.conn_state === 'connected' ? '加载可用模型…' : '正在连接服务器…'}</span></span>
+    </button>`;
+  }
+
+  pop.innerHTML = `<div class="mp-hdr">
+      <span>Model</span>
+      <button type="button" class="mp-icon-btn ${usageLoading ? 'spin' : ''}" id="mpRefreshBtn" title="刷新模型与用量">${IC_RETRY}</button>
+    </div>
+    <div class="mp-list">${listHtml}</div>
+    <div class="mp-sep"></div>
+    <button type="button" class="mp-row ${activeSubPop === 'usage' ? 'hov' : ''}" id="mpViewUsageBtn">
+      <span class="mp-ic">${IC_GAUGE}</span>
+      <span class="mp-main"><span class="mp-label">View Usage</span></span>
+      <span class="mp-right">${IC_CHEV}</span>
+    </button>`;
+}
+
+function showEffortPop(modelVal, rowEl) {
+  const thoughtOpt = (state?.config_options || []).find(o => o.id === 'thought_level');
+  if (!thoughtOpt || !(thoughtOpt.choices || []).length) { hideSubPops(); return; }
+  clearTimeout(subPopTimer);
+  activeSubPop = 'effort';
+  hoveredModelVal = modelVal;
+  $('usagePop').classList.remove('open');
+  $('modelPop').querySelectorAll('.mp-row').forEach(el => {
+    el.classList.toggle('hov', el.dataset.mval === modelVal);
+  });
+  const isCurModel = modelVal === ((state?.config_options || []).find(o => o.id === 'model')?.current_value || '');
+  const curLvl = thoughtOpt.current_value || '';
+  const ep = $('effortPop');
+  ep.innerHTML = thoughtOpt.choices.map(ch => {
+    const active = isCurModel && ch.value === curLvl;
+    return `<button type="button" class="ep-row ${active ? 'active' : ''}" data-em="${esc(modelVal)}" data-elvl="${esc(ch.value)}">
+      <span>${esc(ch.name)}</span>
+      <span>${active ? IC_CHECK : ''}</span>
+    </button>`;
+  }).join('');
+  positionSubPop(ep, rowEl.getBoundingClientRect(), false);
+}
+
+function renderUsageWindowRow(label, subLabel, win) {
+  const w = win || { turns: 0, tokens: {} };
+  const t = w.tokens || {};
+  const tot = t.total_tokens || 0;
+  const turns = w.turns || 0;
+  const cache = t.cached_read_tokens || 0;
+  let sub = subLabel;
+  if (turns > 0) {
+    sub = `${turns} 轮` + (cache > 0 ? ` · 缓存 ${fmtTokens(cache)}` : (subLabel ? ` · ${subLabel}` : ''));
+  } else {
+    sub = subLabel ? `暂无记录 · ${subLabel}` : '暂无记录';
+  }
+  const tip = `输入 ${t.input_tokens || 0} / 输出 ${t.output_tokens || 0} / 思考 ${t.thought_tokens || 0} / 缓存读 ${cache} / 总计 ${tot}`;
+  return `<div class="up-row" title="${esc(tip)}">
+    <div class="up-row-l">
+      <div class="up-row-title">${esc(label)}</div>
+      <div class="up-row-sub">${esc(sub)}</div>
+    </div>
+    <div class="up-row-r"><span class="up-val-strong">${esc(fmtTokens(tot))}</span></div>
+  </div>`;
+}
+
+function renderUsagePop() {
+  const up = $('usagePop');
+  const slot = usageData?.slot || state?.slot || '-';
+  const ctxUsed = state?.context_used || 0;
+  const ctxSize = state?.context_size || 0;
+  const ctxMeta = ctxSize > 0 ? `ctx ${fmtTokens(ctxUsed)}/${fmtTokens(ctxSize)}` : '';
+
+  let body = '';
+  if (!usageData && usageLoading) {
+    body = `<div class="up-note" style="padding:14px 0;text-align:center">正在获取用量与剩余额度…</div>`;
+  } else if (!usageData && usageError) {
+    body = `<div class="err-box" style="margin:6px 0">${esc(usageError)}</div>`;
+  } else {
+    const acc = usageData?.account || {};
+    body += `<div class="up-group">
+      <div class="up-sec-head"><span>本账号用量</span>${ctxMeta ? `<span class="up-sec-meta">${esc(ctxMeta)}</span>` : ''}</div>
+      ${renderUsageWindowRow('5h 用量', '近 5 小时', acc.five_hour)}
+      ${renderUsageWindowRow('周用量', '近 7 天', acc.weekly)}
+      ${renderUsageWindowRow('月用量', '近 30 天', acc.monthly)}
+    </div>`;
+
+    const quota = usageData?.quota || {};
+    const groups = quota.groups || [];
+    body += `<div class="up-sep"></div>`;
+    if (groups.length) {
+      body += groups.map(g => {
+        const rows = (g.buckets || []).map(b => {
+          const pct = Math.round(Math.max(0, Math.min(1, Number(b.remaining_fraction || 0))) * 100);
+          const lbl = b.window === 'weekly' ? 'Weekly limit' : (b.window === '5h' ? '5h limit' : (b.name || b.window));
+          const reset = fmtResetIn(b.reset_time);
+          return `<div class="up-row">
+            <div class="up-row-l">
+              <div class="up-row-title">${esc(lbl)}</div>
+              ${reset ? `<div class="up-row-sub">${esc(reset)}</div>` : ''}
+            </div>
+            <div class="up-row-r">
+              <span>${pct}% left</span>
+              ${quotaRingSVG(b.remaining_fraction)}
+            </div>
+          </div>`;
+        }).join('');
+        return `<div class="up-group"><div class="up-sec-head"><span>${esc(g.name)}</span></div>${rows}</div>`;
+      }).join('');
+      if (quota.error) {
+        body += `<div class="up-note" style="color:var(--warn)">额度刷新失败（显示缓存）：${esc(quota.error)}</div>`;
+      }
+    } else if (quota.error) {
+      body += `<div class="up-group"><div class="up-sec-head"><span>总剩余额度</span></div><div class="up-note" style="color:#fca5a5">${esc(quota.error)}</div></div>`;
+    } else {
+      body += `<div class="up-group"><div class="up-sec-head"><span>总剩余额度</span></div><div class="up-note">暂无额度数据</div></div>`;
+    }
+  }
+
+  up.innerHTML = `<div class="up-hdr">
+      <span>Usage</span>
+      <span class="up-hdr-right">
+        <span class="up-slot">${esc(slot)}</span>
+        <button type="button" class="mp-icon-btn ${usageLoading ? 'spin' : ''}" id="upRefreshBtn" title="立即刷新额度">${IC_RETRY}</button>
+      </span>
+    </div>${body}`;
+  if (activeSubPop === 'usage' && modelPopOpen) {
+    const anchor = $('mpViewUsageBtn') || $('modelPop');
+    positionSubPop(up, anchor.getBoundingClientRect(), true);
+  }
+}
+
+function showUsagePop(rowEl) {
+  clearTimeout(subPopTimer);
+  activeSubPop = 'usage';
+  hoveredModelVal = '';
+  $('effortPop').classList.remove('open');
+  $('modelPop').querySelectorAll('.mp-row').forEach(el => {
+    el.classList.toggle('hov', el.id === 'mpViewUsageBtn');
+  });
+  renderUsagePop();
+  positionSubPop($('usagePop'), rowEl.getBoundingClientRect(), true);
+  if (!usageData || (Date.now() - usageFetchedAt > 60000)) {
+    fetchUsage(false);
+  }
+}
+
+async function fetchUsage(force) {
+  if (!state || !state.logged_in || usageLoading) return;
+  usageLoading = true;
+  usageError = '';
+  if (modelPopOpen) {
+    const b1 = $('mpRefreshBtn'); if (b1) b1.classList.add('spin');
+    const b2 = $('upRefreshBtn'); if (b2) b2.classList.add('spin');
+    if (activeSubPop === 'usage' && !usageData) renderUsagePop();
+  }
+  try {
+    usageData = await api('/api/usage' + (force ? '?refresh=1' : ''));
+    usageFetchedAt = Date.now();
+  } catch (err) {
+    usageError = err.message;
+  } finally {
+    usageLoading = false;
+    if (modelPopOpen) {
+      const b1 = $('mpRefreshBtn'); if (b1) b1.classList.remove('spin');
+      const b2 = $('upRefreshBtn'); if (b2) b2.classList.remove('spin');
+      if (activeSubPop === 'usage') renderUsagePop();
+    }
+  }
+}
+
+async function selectModelAndLevel(modelVal, levelVal) {
+  try {
+    const curModel = (state?.config_options || []).find(o => o.id === 'model')?.current_value || '';
+    if (modelVal && modelVal !== curModel) {
+      state = await api('/api/chats/config', { method: 'POST', body: JSON.stringify({ config_id: 'model', value: modelVal }) });
+    }
+    if (levelVal) {
+      const tOpt = (state?.config_options || []).find(o => o.id === 'thought_level');
+      const valid = !tOpt || !(tOpt.choices || []).length || tOpt.choices.some(c => c.value === levelVal);
+      if (valid && tOpt?.current_value !== levelVal) {
+        state = await api('/api/chats/config', { method: 'POST', body: JSON.stringify({ config_id: 'thought_level', value: levelVal }) });
+      }
+    }
+    closeModelPop();
+    scheduleRender();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+function scheduleHideSubPops() {
+  clearTimeout(subPopTimer);
+  subPopTimer = setTimeout(() => { hideSubPops(); }, 150);
+}
+
+$('modelPop').addEventListener('click', async e => {
+  e.stopPropagation();
+  if (e.target.closest('#mpRefreshBtn')) {
+    fetchUsage(true);
+    return;
+  }
+  if (e.target.closest('#mpLoadModelsBtn')) {
+    if (state?.conn_state !== 'connected') return;
+    try { state = await api('/api/chats/new', { method: 'POST' }); scheduleRender(); }
+    catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  const vu = e.target.closest('#mpViewUsageBtn');
+  if (vu) {
+    if (activeSubPop === 'usage') hideSubPops();
+    else showUsagePop(vu);
+    return;
+  }
+  const mr = e.target.closest('[data-mval]');
+  if (mr) {
+    selectModelAndLevel(mr.dataset.mval, '');
+  }
+});
+
+$('modelPop').addEventListener('mouseover', e => {
+  clearTimeout(subPopTimer);
+  const vu = e.target.closest('#mpViewUsageBtn');
+  if (vu) {
+    if (activeSubPop !== 'usage') showUsagePop(vu);
+    return;
+  }
+  const mr = e.target.closest('[data-mval]');
+  if (mr) {
+    if (activeSubPop !== 'effort' || hoveredModelVal !== mr.dataset.mval) {
+      showEffortPop(mr.dataset.mval, mr);
+    }
+  }
+});
+
+$('modelPop').addEventListener('mouseleave', scheduleHideSubPops);
+$('effortPop').addEventListener('mouseenter', () => clearTimeout(subPopTimer));
+$('effortPop').addEventListener('mouseleave', scheduleHideSubPops);
+$('effortPop').addEventListener('click', e => {
+  e.stopPropagation();
+  const er = e.target.closest('[data-em]');
+  if (er) selectModelAndLevel(er.dataset.em, er.dataset.elvl);
+});
+$('usagePop').addEventListener('mouseenter', () => clearTimeout(subPopTimer));
+$('usagePop').addEventListener('mouseleave', scheduleHideSubPops);
+$('usagePop').addEventListener('click', e => {
+  e.stopPropagation();
+  if (e.target.closest('#upRefreshBtn')) fetchUsage(true);
+});
+window.addEventListener('resize', closeModelPop);
+
+function updateScrollUI() {
+  const m = $('messages');
+  if (!m) return;
+  const dist = m.scrollHeight - m.scrollTop - m.clientHeight;
+  $('scrollDownBtn').classList.toggle('show', dist > 140);
+}
+
+// --- Incremental message DOM builder/updater ---
+function computeItemSig(it, isLive) {
+  switch (it.kind) {
+    case 'user':
+      return `u|${fastSig(it.text)}|${(it.images || []).length}`;
+    case 'assistant':
+      return `a|${isLive ? 1 : 0}|${fastSig(it.text)}`;
+    case 'thought':
+      return `th|${isLive ? 1 : 0}|${it.duration_sec || 0}|${fastSig(it.text)}`;
+    case 'local_tool':
+      return `lt|${it.status}|${it.name}|${it.path || ''}|${fastSig(it.command)}|${fastSig(it.diff)}|${fastSig(it.output)}`;
+    case 'tool':
+      return `t|${it.replayed ? 1 : 0}|${it.status || ''}|${fastSig(it.title || it.name)}|${fastSig(it.input)}|${fastSig(it.output)}`;
+    case 'plan':
+      return `p|${JSON.stringify(it.entries || [])}`;
+    case 'error':
+      return `e|${fastSig(it.text)}`;
+    default:
+      return `x|${it.kind}`;
+  }
+}
+
+function buildLocalToolInner(it) {
+  const m = toolMeta(it.name);
+  const hasFile = it.path && it.path !== '.' && (it.name === 'ws_read_file' || it.name === 'ws_write_file' || it.name === 'ws_edit_file' || it.name === 'ws_multi_edit');
+  const targetHtml = hasFile
+    ? `<span class="tool-target"><a href="#" class="tool-link" data-open-file="${esc(it.path)}" data-open-diff="${it.diff ? '1' : '0'}">${esc(it.path)}</a></span>`
+    : `<span class="tool-target">${esc(it.command || it.path || it.title)}</span>`;
+  const prot = it.protected ? '<span class="tag danger">敏感</span>' : '';
+  let body = '';
+  if (it.command) body += `<div class="tool-cmd-line">$ ${esc(it.command)}</div>`;
+  if (it.diff) body += renderDiff(it.diff);
+  if (it.output) {
+    body += `<div class="tool-pre-wrap"><button type="button" class="tool-copy-btn" data-copy-tool="${esc(it.id)}">Copy</button><pre class="tool-pre">${esc(it.output)}</pre></div>`;
+  }
+  return `<summary>${IC_CHEV}${m.icon}<span class="tool-label">${esc(m.verb)}</span>${targetHtml}${prot}<span class="tool-stat ${esc(it.status)}">${esc(it.status === 'done' ? '✓' : it.status)}</span></summary>${body ? `<div class="tool-body">${body}</div>` : ''}`;
+}
+
+function createOrUpdateMsgNode(entry, it, isLive) {
+  const id = it.id;
+  if (!entry) {
+    const el = document.createElement('div');
+    el.className = 'msg-wrap';
+    el.dataset.mid = id;
+    entry = { el, sig: '', kind: it.kind, subSig: '' };
+  }
+  const el = entry.el;
+
+  if (it.kind === 'user') {
+    el.className = 'msg-wrap msg-user-wrap';
+    el.id = 'msg-' + id;
+    const imgs = (it.images || []).length
+      ? `<div class="user-imgs">${it.images.map(im => `<img src="data:${esc(im.mime_type)};base64,${im.data}" />`).join('')}</div>`
+      : '';
+    const txt = it.text ? `<div class="msg-user">${esc(it.text)}</div>` : '';
+    const acts = `<div class="msg-actions">
+      <button type="button" class="msg-act" data-act="copy-user" data-id="${esc(id)}">${IC_COPY}<span>Copy</span></button>
+      <button type="button" class="msg-act" data-act="edit-user" data-id="${esc(id)}">${IC_EDIT}<span>Edit</span></button>
+    </div>`;
+    el.innerHTML = imgs + txt + acts;
+    return entry;
+  }
+
+  if (it.kind === 'assistant') {
+    let body = el.querySelector(':scope > .md-body');
+    if (!body) {
+      el.className = 'msg-wrap';
+      el.innerHTML = `<div class="md-body"></div><div class="msg-actions">
+        <button type="button" class="msg-act" data-act="copy-asst" data-id="${esc(id)}">${IC_COPY}<span>Copy</span></button>
+        <button type="button" class="msg-act" data-act="retry-asst" data-id="${esc(id)}">${IC_RETRY}<span>Retry</span></button>
+      </div>`;
+      body = el.querySelector(':scope > .md-body');
+    }
+    renderMarkdownInto(body, it.text || '', isLive);
+    return entry;
+  }
+
+  if (it.kind === 'error') {
+    el.innerHTML = `<div class="err-box">${esc(it.text)}</div>`;
+    return entry;
+  }
+
+  if (it.kind === 'thought') {
+    const label = isLive ? 'Thinking…' : (it.duration_sec ? `Worked for ${fmtDur(it.duration_sec)}` : 'Thought process');
+    let det = el.querySelector(':scope > details.thought-row');
+    if (!det) {
+      el.innerHTML = `<details class="thought-row" data-did="${esc(id)}"><summary><span class="th-lbl"></span>${IC_CHEV}</summary><div class="thought-body"></div></details>`;
+      det = el.querySelector(':scope > details.thought-row');
+      if (openDetails.has(id)) det.open = true;
+    }
+    det.querySelector('.th-lbl').textContent = label;
+    const tb = det.querySelector('.thought-body');
+    const nearBot = tb.scrollHeight - tb.scrollTop - tb.clientHeight < 30;
+    tb.textContent = it.text || '';
+    if (det.open && nearBot) tb.scrollTop = tb.scrollHeight;
+    return entry;
+  }
+
+  if (it.kind === 'local_tool') {
+    const headSig = `${it.name}|${it.path || ''}|${fastSig(it.command)}|${fastSig(it.diff)}`;
+    const det = el.querySelector(':scope > details.tool-row');
+    const pre = det ? det.querySelector('.tool-pre') : null;
+    if (det && pre && entry.subSig === headSig && it.output) {
+      // Fast path for streaming command output
+      const stat = det.querySelector('.tool-stat');
+      if (stat) {
+        stat.className = 'tool-stat ' + (it.status || '');
+        stat.textContent = it.status === 'done' ? '✓' : (it.status || '');
+      }
+      const nearBot = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 36;
+      pre.textContent = it.output;
+      if (det.open && nearBot) pre.scrollTop = pre.scrollHeight;
+      if (it.status === 'error' || it.status === 'denied') det.open = true;
+      return entry;
+    }
+    const wasOpen = (det && det.open) || openDetails.has(id) || it.status === 'error' || it.status === 'denied';
+    el.innerHTML = `<details class="tool-row" data-did="${esc(id)}">${buildLocalToolInner(it)}</details>`;
+    const newDet = el.querySelector('details.tool-row');
+    if (wasOpen) newDet.open = true;
+    entry.subSig = headSig;
+    return entry;
+  }
+
+  if (it.kind === 'tool') {
+    const det = el.querySelector(':scope > details.tool-row');
+    const wasOpen = (det && det.open) || openDetails.has(id);
+    const m = (it.name && it.name.startsWith('ws_')) ? toolMeta(it.name) : { icon: IC_TERM, verb: it.title || it.name || 'Tool' };
+    const titleTxt = (it.name && it.name.startsWith('ws_') && it.title && it.title !== it.name) ? it.title : '';
+    const body = [it.input ? 'IN:\n' + it.input : '', it.output ? 'OUT:\n' + it.output : ''].filter(Boolean).join('\n\n');
+    el.innerHTML = `<details class="tool-row" data-did="${esc(id)}">
+      <summary>${IC_CHEV}${m.icon}<span class="tool-label">${esc(m.verb)}</span><span class="tool-target">${esc(titleTxt)}</span><span class="tool-stat ${esc(it.status)}">${esc(it.status === 'completed' ? '✓' : (it.status || ''))}</span></summary>
+      ${body ? `<div class="tool-body"><div class="tool-pre-wrap"><button type="button" class="tool-copy-btn" data-copy-tool="${esc(id)}">Copy</button><pre class="tool-pre">${esc(body)}</pre></div></div>` : ''}
+    </details>`;
+    if (wasOpen) el.querySelector('details.tool-row').open = true;
+    return entry;
+  }
+
+  if (it.kind === 'plan' && Array.isArray(it.entries)) {
+    const rows = it.entries.map(e => {
+      const st = String(e.status || '').toLowerCase();
+      const mark = (st === 'done' || st === 'completed') ? '✓' : (st === 'in_progress' ? '●' : '○');
+      return `<div class="plan-item ${st === 'done' || st === 'completed' ? 'done' : ''}"><span>${mark}</span><span>${esc(e.content || e.title || JSON.stringify(e))}</span></div>`;
+    }).join('');
+    el.innerHTML = `<div class="plan-card"><div class="plan-title">Plan</div>${rows}</div>`;
+    return entry;
+  }
+
+  return entry;
+}
+
+function reconcileMessages(items) {
+  const msgEl = $('messages');
+  const atBottom = msgEl.scrollHeight - msgEl.scrollTop - msgEl.clientHeight < 100;
+  const userIds = [];
+  lastRenderedItems = items;
+
+  itemById.clear();
+  for (const it of items) itemById.set(it.id, it);
+
+  if (!items.length) {
+    for (const entry of msgNodes.values()) entry.el.remove();
+    msgNodes.clear();
+    const emptySig = state.workspace || '';
+    if (msgEl.dataset.emptySig !== emptySig || !msgEl.querySelector('.empty-state')) {
+      msgEl.dataset.emptySig = emptySig;
+      const wsTip = state.workspace
+        ? `当前项目：<code>${esc(state.workspace)}</code>`
+        : '先选择一个本机项目文件夹，即可直接开始对话与编辑。';
+      msgEl.innerHTML = `<div class="empty-state">
+        <svg class="ic sparkle-ic" viewBox="0 0 24 24" style="width:28px;height:28px;fill:currentColor;stroke:none;opacity:.85"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6Z"/></svg>
+        <h2>${state.workspace ? esc(baseName(state.workspace)) : 'agy-remote'}</h2>
+        <p>${wsTip}</p>
+        ${!state.workspace ? '<button class="primary" onclick="openWsPicker()">选择项目文件夹</button>' : ''}
+      </div>`;
+    }
+  } else {
+    const emptyEl = msgEl.querySelector(':scope > .empty-state');
+    if (emptyEl) emptyEl.remove();
+    delete msgEl.dataset.emptySig;
+
+    const visible = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      // Hide live duplicate ACP ws_* tool rows (local_tool renders them); keep replayed ones from session/load.
+      if (it.kind === 'tool' && it.name && it.name.startsWith('ws_') && !it.replayed) continue;
+      if (it.kind === 'user') userIds.push(it.id);
+      const isLive = !!state.busy && i === items.length - 1;
+      visible.push({ it, isLive });
+    }
+
+    const keepIds = new Set(visible.map(v => v.it.id));
+    for (const [id, entry] of msgNodes.entries()) {
+      if (!keepIds.has(id)) {
+        entry.el.remove();
+        msgNodes.delete(id);
+      }
+    }
+
+    for (let pos = 0; pos < visible.length; pos++) {
+      const { it, isLive } = visible[pos];
+      const sig = computeItemSig(it, isLive);
+      let entry = msgNodes.get(it.id);
+      if (!entry || entry.sig !== sig) {
+        entry = createOrUpdateMsgNode(entry, it, isLive);
+        entry.sig = sig;
+        msgNodes.set(it.id, entry);
+      }
+      const curAtPos = msgEl.children[pos];
+      if (curAtPos !== entry.el) {
+        msgEl.insertBefore(entry.el, curAtPos || null);
+      }
+    }
+  }
+
+  // Minimap dots
+  const mm = $('minimap');
+  const mmSig = userIds.join(',');
+  if (mm.dataset.sig !== mmSig) {
+    mm.dataset.sig = mmSig;
+    mm.innerHTML = userIds.length >= 2
+      ? userIds.map((id, i) => `<button class="mm-dot ${i === userIds.length - 1 ? 'active' : ''}" data-jump="msg-${esc(id)}" title="Turn ${i + 1}"></button>`).join('')
+      : '';
+  }
+
+  if (atBottom) msgEl.scrollTop = msgEl.scrollHeight;
+  updateScrollUI();
+}
+
+function render() {
+  if (!state) return;
+  if (!state.logged_in) {
+    $('loginView').classList.add('active');
+    $('appView').classList.remove('active');
+    if (!$('inServer').value && state.server_url) $('inServer').value = state.server_url;
+    if (!$('inSlot').value && state.slot) $('inSlot').value = state.slot;
+    $('inRemember').checked = !!state.remember_me;
+    if (state.conn_detail) {
+      $('loginErr').textContent = state.conn_detail;
+      $('loginErr').style.display = 'block';
+    }
+    return;
+  }
+  $('loginView').classList.remove('active');
+  $('appView').classList.add('active');
+
+  $('sidebar').classList.toggle('collapsed', sidebarCollapsed);
+  $('sideToggleOut').style.display = sidebarCollapsed ? 'inline-flex' : 'none';
+
+  $('connDot').className = 'dot ' + (state.conn_state || 'offline');
+  $('slotLabel').textContent = state.slot || '-';
+  $('connPill').title = `${state.conn_state || 'offline'}${state.agent_info ? ' · ' + state.agent_info : ''}${state.conn_detail ? ' — ' + state.conn_detail : ''}`;
+
+  $('crumbProj').textContent = state.workspace ? baseName(state.workspace) : '选择项目';
+  $('crumbProj').title = state.workspace || '点击选择本地工作区';
+  $('crumbTitle').textContent = state.current_title || 'New Conversation';
+
+  const am = state.approval_mode || 'ask_writes';
+  $('approvalModeSel').value = am;
+  if ($('setApprovalSel')) $('setApprovalSel').value = am;
+
+  renderSidebarProjects();
+  renderConfigBar();
+
+  // Banner (connection status + client update notice)
+  const sb = $('statusBanner');
+  const showUpdReq = !!state.update_required;
+  const showUpdAvail = !showUpdReq && !!state.update_available && dismissedUpdateVer !== state.latest_client_version;
+  const bSig = `${state.conn_state}|${state.conn_detail || ''}|${showUpdReq}|${showUpdAvail}|${state.latest_client_version || ''}|${state.update_notes || ''}`;
+  if (sb.dataset.sig !== bSig) {
+    sb.dataset.sig = bSig;
+    if (state.conn_state === 'kicked') {
+      sb.innerHTML = `<div class="banner danger"><span>${esc(state.conn_detail || '已在其他设备连接')}</span><button class="primary" onclick="doReconnect()">重新接管</button></div>`;
+    } else if (state.conn_state === 'reconnecting') {
+      sb.innerHTML = `<div class="banner warn"><span>正在重连服务器… ${esc(state.conn_detail || '')}</span></div>`;
+    } else if (showUpdReq) {
+      sb.innerHTML = `<div class="banner danger"><span>当前客户端 v${esc(state.version)} 过旧（服务端要求 ≥ v${esc(state.min_client_version)}）</span><span class="banner-acts"><button class="primary xs" onclick="downloadUpdate()">下载 v${esc(state.latest_client_version || '新版')}</button></span></div>`;
+    } else if (showUpdAvail) {
+      const note = state.update_notes ? ` — ${esc(state.update_notes)}` : '';
+      sb.innerHTML = `<div class="banner info"><span>发现新版本 <strong>v${esc(state.latest_client_version)}</strong>${note}</span><span class="banner-acts"><button class="primary xs" onclick="downloadUpdate()">下载更新</button><button class="ghost xs" onclick="dismissUpdate()" title="忽略">✕</button></span></div>`;
+    } else {
+      sb.innerHTML = '';
+    }
+  }
+
+  // Record latest diffs per path for right-pane preview
+  for (const it of (state.items || [])) {
+    if (it.kind === 'local_tool' && it.path && it.diff) {
+      lastDiffByPath[it.path] = it.diff;
+    }
+  }
+
+  reconcileMessages(state.items || []);
+
+  // Action dock (approvals + elicitations)
+  const dock = $('actionDock');
+  const dockSig = JSON.stringify([(state.approvals||[]).map(a => a.id), (state.elicits||[]).map(e => e.id)]);
+  if (dock.dataset.sig !== dockSig) {
+    dock.dataset.sig = dockSig;
+    let html = '';
+    for (const ap of (state.approvals || [])) {
+      html += `<div class="action-card">
+        <div class="action-head">
+          <span>允许执行 <code style="font-family:var(--mono)">${esc(ap.tool)}</code> ${ap.protected ? '<span class="tag danger">敏感文件</span>' : ''}</span>
+          <span style="color:var(--muted);font-weight:400;font-size:12px">${esc(ap.summary)}</span>
+        </div>
+        ${ap.command ? `<div class="tool-cmd-line" style="border:1px solid var(--border-strong);border-radius:7px">$ ${esc(ap.command)}</div>` : ''}
+        ${ap.diff ? `<div class="action-diff-wrap">${renderDiff(ap.diff)}</div>` : ''}
+        <div class="action-btns">
+          <button class="danger-btn" onclick="replyApproval('${esc(ap.id)}', false)">拒绝</button>
+          <button class="ok-btn" onclick="replyApproval('${esc(ap.id)}', true)">允许</button>
+        </div>
+      </div>`;
+    }
+    for (const el of (state.elicits || [])) {
+      const props = (el.schema && el.schema.properties) || {};
+      const fields = Object.keys(props).map(k => {
+        const pr = props[k] || {};
+        const val = (elicitDrafts[el.id] && elicitDrafts[el.id][k]) ?? '';
+        if (Array.isArray(pr.enum)) {
+          return `<div class="field"><label>${esc(pr.title || k)}</label><select class="box-sel" style="width:100%" data-el="${esc(el.id)}" data-k="${esc(k)}">${pr.enum.map(v => `<option value="${esc(v)}" ${v===val?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
+        }
+        return `<div class="field"><label>${esc(pr.title || k)}</label><input type="text" data-el="${esc(el.id)}" data-k="${esc(k)}" value="${esc(val)}" placeholder="${esc(pr.description || '')}" /></div>`;
+      }).join('');
+      html += `<div class="action-card">
+        <div class="action-head"><span>Agent 提问</span></div>
+        <div style="margin-bottom:8px;white-space:pre-wrap;font-size:13px">${esc(el.message)}</div>
+        ${fields}
+        <div class="action-btns">
+          <button class="danger-btn" onclick="replyElicit('${esc(el.id)}','decline')">拒绝</button>
+          <button class="primary" onclick="replyElicit('${esc(el.id)}','accept')">提交</button>
+        </div>
+      </div>`;
+    }
+    dock.innerHTML = html;
+  }
+
+  // Queued prompts bar
+  const qb = $('queueBar');
+  const qList = state.queued_prompts || [];
+  const qSig = JSON.stringify(qList.map(q => [q.id, q.text, (q.images || []).length]));
+  if (qb.dataset.sig !== qSig) {
+    qb.dataset.sig = qSig;
+    qb.innerHTML = qList.map(q => {
+      const imgNote = (q.images && q.images.length) ? ` [+${q.images.length}图]` : '';
+      return `<div class="queue-item">
+        <span class="queue-tag">排队</span>
+        <span class="queue-txt" title="${esc(q.text)}">${esc(q.text || '图片消息')}${esc(imgNote)}</span>
+        <button type="button" class="ghost xs" data-qsend="${esc(q.id)}" title="立刻作为插话发送">立即插话</button>
+        <button type="button" class="ghost xs" data-qrm="${esc(q.id)}" title="移除">✕</button>
+      </div>`;
+    }).join('');
+  }
+
+  $('sendBtn').style.display = 'inline-flex';
+  $('stopBtn').style.display = state.busy ? 'inline-flex' : 'none';
+  const sm = $('steerModeBtn');
+  sm.style.display = state.busy ? 'inline-flex' : 'none';
+  sm.textContent = busySendMode === 'queue' ? '排队' : '插话';
+  sm.classList.toggle('queue', busySendMode === 'queue');
+  $('sendBtn').title = state.busy ? (busySendMode === 'queue' ? '加入排队 (Enter)' : '插话发送 (Enter)') : '发送 (Enter)';
+  $('promptInput').placeholder = state.busy
+    ? (busySendMode === 'queue' ? '运行中，输入后将加入队列等待本轮结束…' : '运行中，直接输入可随时插话引导…')
+    : 'Ask anything…（@ 引用文件，/ 命令，支持粘贴或拖拽图片）';
+  updateSendDisabled();
+  renderRightPane();
+}
+
+function updateSendDisabled() {
+  if (!state) return;
+  const hasInput = $('promptInput').value.trim().length > 0 || pendingImages.length > 0;
+  $('sendBtn').disabled = state.conn_state !== 'connected' || !state.workspace || !hasInput;
+}
+
+// --- Right File Viewer & Git Changes Pane ---
+function resetWorkspaceViews() {
+  treeCache = {};
+  treeRev++;
+  expandedDirs = new Set(['.']);
+  openTabs = [];
+  activeTab = '__files__';
+  gitState = { is_repo: false, branch: '', files: [], loading: false, error: '', rev: gitState.rev + 1 };
+  lastRpBodySig = '';
+  if (rightOpen) {
+    loadTreeDir('.');
+    refreshGitStatus();
+  }
+}
+
+function setRightOpen(open) {
+  rightOpen = open;
+  $('rightPane').classList.toggle('open', open);
+  $('splitter').classList.toggle('open', open);
+  $('rightToggleBtn').classList.toggle('active', open);
+  if (open && state && state.workspace) {
+    if (activeTab === '__files__' && !treeCache['.']) loadTreeDir('.');
+    refreshGitStatus();
+  }
+  renderRightPane();
+}
+
+async function loadTreeDir(rel) {
+  if (!state || !state.workspace) return;
+  try {
+    const data = await api('/api/fs/tree?path=' + encodeURIComponent(rel === '.' ? '' : rel));
+    treeCache[rel] = data.entries || [];
+    treeRev++;
+    renderRightPane();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function refreshGitStatus() {
+  if (!state || !state.workspace) return;
+  gitState.loading = true;
+  gitState.rev++;
+  renderRightPane();
+  try {
+    const data = await api('/api/git/status');
+    gitState = {
+      is_repo: !!data.is_repo,
+      branch: data.branch || '',
+      files: data.files || [],
+      loading: false,
+      error: data.error || '',
+      rev: gitState.rev + 1,
+    };
+  } catch (err) {
+    gitState.loading = false;
+    gitState.error = err.message;
+    gitState.rev++;
+  }
+  renderRightPane();
+}
+
+function normalizeRelPath(rawPath) {
+  let rel = String(rawPath || '').trim();
+  if (!state || !state.workspace) return rel;
+  const wsNorm = state.workspace.replace(/\\/g, '/').replace(/\/+$/, '');
+  const pNorm = rel.replace(/\\/g, '/');
+  if (pNorm.toLowerCase().startsWith(wsNorm.toLowerCase() + '/')) {
+    rel = pNorm.slice(wsNorm.length + 1);
+  }
+  return rel.replace(/^\.\//, '');
+}
+
+async function openFileTab(rawPath, opts = {}) {
+  if (typeof opts === 'boolean') opts = { diff: opts };
+  if (!state || !state.workspace) return;
+  const rel = normalizeRelPath(rawPath);
+  if (!rel) return;
+
+  let tab = openTabs.find(t => t.path === rel);
+  if (!tab) {
+    const defaultMode = (isMarkdownPath(rel) && !opts.line) ? 'preview' : 'code';
+    tab = {
+      path: rel, content: '', diff: lastDiffByPath[rel] || '',
+      viewMode: defaultMode, loading: true, error: '',
+      editing: false, draft: '', dirty: false, pendingLine: 0, rev: 1,
+    };
+    openTabs.push(tab);
+  } else {
+    tab.diff = lastDiffByPath[rel] || tab.diff;
+    tab.loading = true;
+    tab.error = '';
+    tab.rev++;
+  }
+  if (opts.line && opts.line > 0) {
+    tab.pendingLine = opts.line;
+    tab.viewMode = 'code';
+    tab.editing = false;
+  } else if (opts.gitDiff || (opts.diff && tab.diff)) {
+    tab.viewMode = 'diff';
+    tab.editing = false;
+  }
+  activeTab = rel;
+  setRightOpen(true);
+
+  const tasks = [
+    api('/api/fs/read?path=' + encodeURIComponent(rel))
+      .then(data => {
+        tab.content = data.content || '';
+        tab.path = data.path || rel;
+        if (activeTab === rel) activeTab = tab.path;
+        tab.diff = lastDiffByPath[tab.path] || tab.diff;
+        tab.error = '';
+      })
+      .catch(err => { tab.error = err.message; }),
+  ];
+  if (opts.gitDiff) {
+    tasks.push(
+      api('/api/git/diff?path=' + encodeURIComponent(rel))
+        .then(data => {
+          tab.diff = data.diff || '(no diff)';
+          lastDiffByPath[rel] = tab.diff;
+        })
+        .catch(err => { if (!tab.diff) tab.diff = '(diff error: ' + err.message + ')'; })
+    );
+  }
+  await Promise.all(tasks);
+  tab.loading = false;
+  tab.rev++;
+  renderRightPane();
+}
+
+function renderTreeNodes(rel, depth) {
+  const entries = treeCache[rel];
+  if (!entries) return '';
+  return entries.map(e => {
+    const pad = 8 + depth * 14;
+    if (e.is_dir) {
+      const exp = expandedDirs.has(e.path);
+      return `<div class="tree-row dir" style="padding-left:${pad}px" data-tdir="${esc(e.path)}">
+        <span style="transform:rotate(${exp ? 90 : 0}deg);display:inline-flex;transition:.12s">${IC_CHEV}</span>
+        ${IC_FOLDER}<span>${esc(e.name)}</span>
+      </div>${exp ? renderTreeNodes(e.path, depth + 1) : ''}`;
+    }
+    return `<div class="tree-row" style="padding-left:${pad + 15}px" data-tfile="${esc(e.path)}">
+      ${IC_FILE}<span>${esc(e.name)}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderRightPane() {
+  if (!rightOpen) return;
+  const gitCount = (gitState.files || []).length;
+  const tabsSig = JSON.stringify([activeTab, gitCount, openTabs.map(t => [t.path, t.dirty])]);
+  const rpTabs = $('rpTabs');
+  if (rpTabs.dataset.sig !== tabsSig) {
+    rpTabs.dataset.sig = tabsSig;
+    rpTabs.innerHTML = [
+      `<button class="rp-tab ${activeTab === '__files__' ? 'active' : ''}" data-rtab="__files__">${IC_FOLDER}<span class="tname">Files</span></button>`,
+      `<button class="rp-tab ${activeTab === '__changes__' ? 'active' : ''}" data-rtab="__changes__">${IC_GIT}<span class="tname">Changes</span>${gitCount ? `<span class="rp-badge">${gitCount}</span>` : ''}</button>`,
+      ...openTabs.map(t => `<button class="rp-tab ${activeTab === t.path ? 'active' : ''}" data-rtab="${esc(t.path)}" title="${esc(t.path)}">${t.dirty ? '<span class="dirty-dot"></span>' : IC_FILE}<span class="tname">${esc(baseName(t.path))}</span><span class="tclose" data-rclose="${esc(t.path)}">×</span></button>`),
+    ].join('');
+  }
+
+  const rpCrumb = $('rpCrumb');
+  const rpBody = $('rpBody');
+
+  if (activeTab === '__files__') {
+    const bodySig = `files|${state?.workspace || ''}|${treeRev}|${Array.from(expandedDirs).sort().join(',')}`;
+    if (lastRpBodySig === bodySig) return;
+    lastRpBodySig = bodySig;
+    rpCrumb.innerHTML = `<span class="rp-crumb-path">${esc(state?.workspace || '未选择工作区')}</span>
+      <span class="rp-crumb-acts"><button class="ghost xs" onclick="refreshTree()">刷新</button></span>`;
+    if (!state?.workspace) {
+      rpBody.innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12.5px">请先选择项目目录。</div>';
+    } else if (!treeCache['.']) {
+      rpBody.innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12.5px">加载中…</div>';
+    } else {
+      rpBody.innerHTML = `<div class="tree-list">${renderTreeNodes('.', 0)}</div>`;
+    }
+    return;
+  }
+
+  if (activeTab === '__changes__') {
+    const bodySig = `changes|${state?.workspace || ''}|${gitState.rev}`;
+    if (lastRpBodySig === bodySig) return;
+    lastRpBodySig = bodySig;
+    const branchTxt = gitState.is_repo ? `git · ${gitState.branch || 'HEAD'}` : 'Changes';
+    rpCrumb.innerHTML = `<span class="rp-crumb-path">${esc(branchTxt)}</span>
+      <span class="rp-crumb-acts"><button class="ghost xs" onclick="refreshGitStatus()">刷新</button></span>`;
+    if (!state?.workspace) {
+      rpBody.innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12.5px">请先选择项目目录。</div>';
+    } else if (gitState.loading && !gitState.is_repo && !gitState.files.length) {
+      rpBody.innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12.5px">检查 Git 状态…</div>';
+    } else if (!gitState.is_repo) {
+      rpBody.innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12.5px">当前目录不是 Git 仓库。</div>';
+    } else if (gitState.error) {
+      rpBody.innerHTML = `<div style="padding:20px"><div class="err-box">${esc(gitState.error)}</div></div>`;
+    } else if (!gitState.files.length) {
+      rpBody.innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12.5px">工作区干净，无未提交变更。</div>';
+    } else {
+      rpBody.innerHTML = '<div class="tree-list">' + gitState.files.map(f =>
+        `<div class="git-row" data-gfile="${esc(f.path)}" title="${esc(f.path)}">
+          <span class="git-st ${esc(f.status)}">${esc(f.status)}</span>
+          <span class="git-path">${esc(f.path)}</span>
+        </div>`
+      ).join('') + '</div>';
+    }
+    return;
+  }
+
+  const tab = openTabs.find(t => t.path === activeTab);
+  if (!tab) { activeTab = '__files__'; renderRightPane(); return; }
+
+  const bodySig = `file|${tab.path}|${tab.rev}|${tab.viewMode}|${tab.editing ? 1 : 0}|${tab.pendingLine || 0}|${tab.loading ? 1 : 0}|${tab.error ? 1 : 0}`;
+  if (lastRpBodySig === bodySig) return;
+  lastRpBodySig = bodySig;
+
+  const crumbParts = tab.path.split('/').map(esc).join(' <span style="color:var(--dim)">›</span> ');
+  const isMd = isMarkdownPath(tab.path);
+  let acts = '';
+  if (tab.editing) {
+    acts += `<button class="primary xs" id="rpSaveBtn">Save</button>`;
+    acts += `<button class="ghost xs" id="rpCancelBtn">Cancel</button>`;
+  } else {
+    if (isMd && !tab.error) {
+      acts += `<button class="ghost xs" id="rpMdToggleBtn">${tab.viewMode === 'preview' ? 'Source' : 'Preview'}</button>`;
+    }
+    if (tab.diff) {
+      acts += `<button class="ghost xs" id="rpDiffToggleBtn">${tab.viewMode === 'diff' ? (isMd ? 'Preview' : 'Code') : 'Diff'}</button>`;
+    }
+    if (!tab.error && !tab.loading) {
+      acts += `<button class="ghost xs" id="rpEditBtn">Edit</button>`;
+    }
+    acts += `<button class="ghost xs" id="rpReloadBtn" title="重新读取">↻</button>`;
+  }
+  rpCrumb.innerHTML = `<span class="rp-crumb-path">${crumbParts}</span><span class="rp-crumb-acts">${acts}</span>`;
+
+  if (tab.loading) {
+    rpBody.innerHTML = '<div style="padding:24px;color:var(--muted);font-size:12.5px">读取中…</div>';
+    return;
+  }
+  if (tab.viewMode === 'diff' && tab.diff) {
+    rpBody.innerHTML = renderDiff(tab.diff);
+    return;
+  }
+  if (tab.error) {
+    rpBody.innerHTML = `<div style="padding:20px"><div class="err-box">${esc(tab.error)}</div></div>`;
+    return;
+  }
+  if (tab.editing) {
+    rpBody.innerHTML = '';
+    const ta = document.createElement('textarea');
+    ta.className = 'code-editor';
+    ta.id = 'rpEditor';
+    ta.spellcheck = false;
+    ta.value = tab.draft;
+    ta.addEventListener('input', () => {
+      tab.draft = ta.value;
+      const dirty = tab.draft !== tab.content;
+      if (dirty !== tab.dirty) { tab.dirty = dirty; renderRightPane(); }
+    });
+    rpBody.appendChild(ta);
+    ta.focus();
+    return;
+  }
+  if (isMd && tab.viewMode === 'preview') {
+    const wrap = document.createElement('div');
+    wrap.className = 'md-preview md-body';
+    renderMarkdownInto(wrap, tab.content, false);
+    rpBody.innerHTML = '';
+    rpBody.appendChild(wrap);
+    return;
+  }
+
+  // Highlighted code view with line numbers
+  const norm = tab.content.replace(/\r\n/g, '\n');
+  const lang = langFromPath(tab.path);
+  let htmlLines;
+  if (window.hljs && lang && hljs.getLanguage(lang) && norm.length < 180000) {
+    try {
+      const hl = hljs.highlight(norm, { language: lang, ignoreIllegals: true }).value;
+      htmlLines = splitHighlightedLines(hl);
+    } catch {
+      htmlLines = norm.split('\n').map(esc);
+    }
+  } else {
+    htmlLines = norm.split('\n').map(esc);
+  }
+  rpBody.innerHTML = '<table class="code-table">' + htmlLines.map((l, i) =>
+    `<tr data-ln="${i + 1}"><td class="code-ln">${i + 1}</td><td class="code-src">${l}</td></tr>`
+  ).join('') + '</table>';
+
+  if (tab.pendingLine && tab.pendingLine > 0) {
+    const ln = tab.pendingLine;
+    tab.pendingLine = 0;
+    const row = rpBody.querySelector(`tr[data-ln="${ln}"]`);
+    if (row) {
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      row.classList.add('code-line-hl');
+    }
+  }
+}
+
+window.refreshTree = () => { treeCache = {}; treeRev++; expandedDirs = new Set(['.']); loadTreeDir('.'); };
+window.refreshGitStatus = refreshGitStatus;
+window.openFileTab = openFileTab;
+
+$('rpCrumb').addEventListener('click', async e => {
+  const tab = openTabs.find(t => t.path === activeTab);
+  if (!tab) return;
+  if (e.target.closest('#rpMdToggleBtn')) {
+    tab.viewMode = tab.viewMode === 'preview' ? 'code' : 'preview';
+    renderRightPane();
+  } else if (e.target.closest('#rpDiffToggleBtn')) {
+    if (tab.viewMode === 'diff') tab.viewMode = isMarkdownPath(tab.path) ? 'preview' : 'code';
+    else tab.viewMode = 'diff';
+    renderRightPane();
+  } else if (e.target.closest('#rpEditBtn')) {
+    tab.editing = true;
+    tab.draft = tab.content;
+    tab.dirty = false;
+    tab.viewMode = 'code';
+    renderRightPane();
+  } else if (e.target.closest('#rpCancelBtn')) {
+    if (tab.dirty && !confirm('放弃未保存的修改？')) return;
+    tab.editing = false;
+    tab.draft = '';
+    tab.dirty = false;
+    renderRightPane();
+  } else if (e.target.closest('#rpSaveBtn')) {
+    try {
+      await api('/api/fs/write', { method: 'POST', body: JSON.stringify({ path: tab.path, content: tab.draft }) });
+      tab.content = tab.draft;
+      tab.editing = false;
+      tab.dirty = false;
+      tab.rev++;
+      toast('已保存 ' + baseName(tab.path));
+      renderRightPane();
+      refreshGitStatus();
+    } catch (err) { toast(err.message, 'error'); }
+  } else if (e.target.closest('#rpReloadBtn')) {
+    openFileTab(tab.path, { diff: tab.viewMode === 'diff' });
+  }
+});
+
+$('rpTabs').addEventListener('click', e => {
+  const cl = e.target.closest('[data-rclose]');
+  if (cl) {
+    e.stopPropagation();
+    const p = cl.dataset.rclose;
+    const t = openTabs.find(x => x.path === p);
+    if (t && t.dirty && !confirm('此文件有未保存修改，确认关闭？')) return;
+    openTabs = openTabs.filter(x => x.path !== p);
+    if (activeTab === p) activeTab = openTabs.length ? openTabs[openTabs.length - 1].path : '__files__';
+    renderRightPane();
+    return;
+  }
+  const tb = e.target.closest('[data-rtab]');
+  if (tb) {
+    activeTab = tb.dataset.rtab;
+    if (activeTab === '__files__' && !treeCache['.']) loadTreeDir('.');
+    if (activeTab === '__changes__') refreshGitStatus();
+    renderRightPane();
+  }
+});
+
+$('rpBody').addEventListener('click', e => {
+  const cp = e.target.closest('.copy-btn');
+  if (cp) {
+    const code = cp.closest('pre')?.querySelector('code');
+    if (code) copyText(code.textContent);
+    return;
+  }
+  const kx = e.target.closest('.katex-copy');
+  if (kx && kx.dataset.tex) {
+    copyText(kx.dataset.tex, '已复制 TeX');
+    return;
+  }
+  const fl = e.target.closest('[data-open-file]');
+  if (fl) {
+    e.preventDefault();
+    e.stopPropagation();
+    openFileTab(fl.dataset.openFile, {
+      diff: fl.dataset.openDiff === '1',
+      line: parseInt(fl.dataset.openLine || '0', 10) || 0,
+    });
+    return;
+  }
+  const dr = e.target.closest('[data-tdir]');
+  if (dr) {
+    const p = dr.dataset.tdir;
+    if (expandedDirs.has(p)) { expandedDirs.delete(p); renderRightPane(); }
+    else { expandedDirs.add(p); if (!treeCache[p]) loadTreeDir(p); else renderRightPane(); }
+    return;
+  }
+  const fr = e.target.closest('[data-tfile]');
+  if (fr) { openFileTab(fr.dataset.tfile, {}); return; }
+  const gr = e.target.closest('[data-gfile]');
+  if (gr) { openFileTab(gr.dataset.gfile, { gitDiff: true }); }
+});
+
+// Resizable splitter
+{
+  let dragging = false;
+  $('splitter').addEventListener('mousedown', () => { dragging = true; $('splitter').classList.add('dragging'); document.body.style.userSelect = 'none'; });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const w = Math.max(300, Math.min(window.innerWidth * 0.65, window.innerWidth - e.clientX));
+    $('rightPane').style.width = w + 'px';
+  });
+  window.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false; $('splitter').classList.remove('dragging'); document.body.style.userSelect = '';
+  });
+}
+
+// --- Image attachments (picker, paste, drag-and-drop) ---
+function addImageFiles(files) {
+  for (const f of files) {
+    if (!f.type.startsWith('image/')) continue;
+    if (pendingImages.length >= 6) { toast('最多附加 6 张图片', 'warn'); break; }
+    if (f.size > 10 * 1024 * 1024) { toast('单张图片需小于 10 MB', 'warn'); continue; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      const comma = res.indexOf(',');
+      if (comma < 0) return;
+      pendingImages.push({ name: f.name || 'image.png', mime_type: f.type, data: res.slice(comma + 1) });
+      renderAttachments();
+      updateSendDisabled();
+    };
+    reader.readAsDataURL(f);
+  }
+}
+$('attachBtn').addEventListener('click', () => $('imgFileInput').click());
+$('imgFileInput').addEventListener('change', e => { addImageFiles(e.target.files || []); e.target.value = ''; });
+$('attachRow').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm-img]');
+  if (rm) { pendingImages.splice(+rm.dataset.rmImg, 1); renderAttachments(); updateSendDisabled(); }
+});
+$('promptInput').addEventListener('paste', e => {
+  const files = Array.from((e.clipboardData && e.clipboardData.items) || [])
+    .filter(i => i.kind === 'file' && i.type.startsWith('image/'))
+    .map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) addImageFiles(files);
+});
+{
+  const card = $('composerCard');
+  let dragDepth = 0;
+  card.addEventListener('dragenter', e => {
+    if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
+      e.preventDefault();
+      dragDepth++;
+      card.classList.add('drag-over');
+    }
+  });
+  card.addEventListener('dragover', e => {
+    if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  });
+  card.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) card.classList.remove('drag-over');
+  });
+  card.addEventListener('drop', e => {
+    dragDepth = 0;
+    card.classList.remove('drag-over');
+    const files = e.dataTransfer?.files;
+    if (files && files.length) {
+      e.preventDefault();
+      addImageFiles(files);
+    }
+  });
+}
+
+// --- Composer @file & /command autocomplete ---
+function closeCompPop() {
+  popState.open = false;
+  popState.items = [];
+  $('compPop').classList.remove('open');
+  $('compPop').innerHTML = '';
+}
+
+function renderCompPop() {
+  const el = $('compPop');
+  if (!popState.open) { el.classList.remove('open'); return; }
+  if (!popState.items.length) {
+    el.innerHTML = `<div class="comp-pop-empty">${popState.mode === 'file' ? '未找到匹配文件' : '无可用命令'}</div>`;
+    el.classList.add('open');
+    return;
+  }
+  if (popState.idx >= popState.items.length) popState.idx = 0;
+  if (popState.idx < 0) popState.idx = popState.items.length - 1;
+  el.innerHTML = popState.items.map((it, i) => {
+    if (popState.mode === 'file') {
+      return `<div class="comp-pop-item ${i === popState.idx ? 'active' : ''}" data-pidx="${i}">
+        <span class="comp-pop-main">${IC_FILE}<span>${esc(it)}</span></span>
+      </div>`;
+    }
+    return `<div class="comp-pop-item ${i === popState.idx ? 'active' : ''}" data-pidx="${i}">
+      <span class="comp-pop-main">/${esc(it.name)}</span>
+      <span class="comp-pop-desc">${esc(it.description || it.input_hint || '')}</span>
+    </div>`;
+  }).join('');
+  el.classList.add('open');
+  const act = el.querySelector('.comp-pop-item.active');
+  if (act) act.scrollIntoView({ block: 'nearest' });
+}
+
+function applyCompPopItem(idx) {
+  const it = popState.items[idx];
+  if (!it) { closeCompPop(); return; }
+  const ta = $('promptInput');
+  const val = ta.value;
+  const insert = popState.mode === 'file' ? ('@' + it + ' ') : ('/' + it.name + ' ');
+  ta.value = val.slice(0, popState.start) + insert + val.slice(popState.end);
+  const pos = popState.start + insert.length;
+  ta.setSelectionRange(pos, pos);
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 190) + 'px';
+  closeCompPop();
+  updateSendDisabled();
+  ta.focus();
+}
+
+function updateCompPop() {
+  const ta = $('promptInput');
+  if (!state || !state.logged_in || isComposing) { closeCompPop(); return; }
+  const pos = ta.selectionStart;
+  if (pos !== ta.selectionEnd) { closeCompPop(); return; }
+  const before = ta.value.slice(0, pos);
+
+  // Slash command at start of input
+  const sm = before.match(/^\/([^\s]*)$/);
+  if (sm) {
+    const q = sm[1].toLowerCase();
+    const cmds = (state.available_commands || []).filter(c =>
+      !q || c.name.toLowerCase().includes(q) || (c.description || '').toLowerCase().includes(q)
+    );
+    if (!cmds.length && !(state.available_commands || []).length) { closeCompPop(); return; }
+    popState = { open: true, mode: 'cmd', start: 0, end: pos, items: cmds.slice(0, 20), idx: 0 };
+    renderCompPop();
+    return;
+  }
+
+  // @file picker
+  const fm = before.match(/(^|\s)@([^\s@]*)$/);
+  if (fm && state.workspace) {
+    const q = fm[2];
+    const start = pos - q.length - 1;
+    popState.mode = 'file';
+    popState.start = start;
+    popState.end = pos;
+    clearTimeout(fileSearchTimer);
+    const seq = ++fileSearchSeq;
+    fileSearchTimer = setTimeout(async () => {
+      try {
+        const data = await api('/api/fs/files?q=' + encodeURIComponent(q));
+        if (seq !== fileSearchSeq) return;
+        popState.open = true;
+        popState.items = data.files || [];
+        popState.idx = 0;
+        renderCompPop();
+      } catch {
+        if (seq === fileSearchSeq) closeCompPop();
+      }
+    }, 110);
+    return;
+  }
+
+  closeCompPop();
+}
+
+$('compPop').addEventListener('mousedown', e => {
+  const item = e.target.closest('[data-pidx]');
+  if (item) {
+    e.preventDefault();
+    applyCompPopItem(parseInt(item.dataset.pidx, 10));
+  }
+});
+
+// --- Event wiring ---
+$('messages').addEventListener('scroll', updateScrollUI);
+$('scrollDownBtn').addEventListener('click', () => { $('messages').scrollTo({ top: $('messages').scrollHeight, behavior: 'smooth' }); });
+$('minimap').addEventListener('click', e => {
+  const b = e.target.closest('[data-jump]');
+  if (!b) return;
+  const target = $(b.dataset.jump);
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+$('messages').addEventListener('toggle', e => {
+  if (e.target.tagName === 'DETAILS' && e.target.dataset.did) {
+    if (e.target.open) openDetails.add(e.target.dataset.did);
+    else openDetails.delete(e.target.dataset.did);
+  }
+}, true);
+$('messages').addEventListener('click', e => {
+  const cp = e.target.closest('.copy-btn');
+  if (cp) {
+    const code = cp.closest('pre')?.querySelector('code');
+    if (code) copyText(code.textContent);
+    return;
+  }
+  const tcp = e.target.closest('[data-copy-tool]');
+  if (tcp) {
+    const it = itemById.get(tcp.dataset.copyTool);
+    if (it) copyText(it.output || it.input || '');
+    return;
+  }
+  const kx = e.target.closest('.katex-copy');
+  if (kx && kx.dataset.tex) {
+    copyText(kx.dataset.tex, '已复制 TeX');
+    return;
+  }
+  const act = e.target.closest('[data-act]');
+  if (act) {
+    const id = act.dataset.id;
+    const it = itemById.get(id);
+    if (!it) return;
+    if (act.dataset.act === 'copy-asst') {
+      copyText(it.text || '', '已复制 Markdown');
+    } else if (act.dataset.act === 'copy-user') {
+      copyText(it.text || '');
+    } else if (act.dataset.act === 'edit-user') {
+      const ta = $('promptInput');
+      ta.value = it.text || '';
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(ta.scrollHeight, 190) + 'px';
+      updateSendDisabled();
+      ta.focus();
+    } else if (act.dataset.act === 'retry-asst') {
+      if (state.busy) { toast('当前正在生成中', 'warn'); return; }
+      const idx = lastRenderedItems.findIndex(x => x.id === id);
+      let prevUser = null;
+      for (let i = idx - 1; i >= 0; i--) {
+        if (lastRenderedItems[i].kind === 'user') { prevUser = lastRenderedItems[i]; break; }
+      }
+      if (!prevUser) { toast('未找到对应的上一条用户消息', 'warn'); return; }
+      sendPromptPayload(prevUser.text || '', prevUser.images || []);
+    }
+    return;
+  }
+  const fl = e.target.closest('[data-open-file]');
+  if (fl) {
+    e.preventDefault();
+    e.stopPropagation();
+    openFileTab(fl.dataset.openFile, {
+      diff: fl.dataset.openDiff === '1',
+      line: parseInt(fl.dataset.openLine || '0', 10) || 0,
+    });
+  }
+});
+
+$('sideToggleIn').onclick = () => { sidebarCollapsed = true; render(); };
+$('sideToggleOut').onclick = () => { sidebarCollapsed = false; render(); };
+$('rightToggleBtn').onclick = () => setRightOpen(!rightOpen);
+$('searchToggleBtn').onclick = () => {
+  $('sideSearchWrap').classList.toggle('open');
+  if ($('sideSearchWrap').classList.contains('open')) $('chatSearchInput').focus();
+  else { searchQuery = ''; $('chatSearchInput').value = ''; renderSidebarProjects(); }
+};
+$('chatSearchInput').addEventListener('input', e => { searchQuery = e.target.value; renderSidebarProjects(); });
+
+$('moreBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  $('convMenu').classList.remove('open');
+  $('moreMenu').classList.toggle('open');
+});
+document.addEventListener('click', () => {
+  $('moreMenu').classList.remove('open');
+  $('convMenu').classList.remove('open');
+  closeModelPop();
+});
+$('menuNewChat').onclick = () => $('newChatBtn').click();
+$('menuPickWs').onclick = () => openWsPicker();
+$('menuRestart').onclick = () => restartAgent();
+$('menuSettings').onclick = () => openSettings();
+$('menuLogout').onclick = () => doLogout();
+
+// Conversation context menu actions
+$('cmRename').onclick = async () => {
+  if (!convMenuTarget) return;
+  const { sid, title } = convMenuTarget;
+  const next = prompt('重命名对话（留空恢复默认标题）', title || '');
+  if (next === null) return;
+  try { await api('/api/chats/rename', { method: 'POST', body: JSON.stringify({ session_id: sid, title: next }) }); }
+  catch (err) { toast(err.message, 'error'); }
+};
+$('cmFork').onclick = async () => {
+  if (!convMenuTarget) return;
+  try {
+    toast('正在创建分支…');
+    state = await api('/api/chats/fork', { method: 'POST', body: JSON.stringify({ session_id: convMenuTarget.sid }) });
+    scheduleRender();
+  } catch (err) { toast(err.message, 'error'); }
+};
+$('cmHide').onclick = async () => {
+  if (!convMenuTarget) return;
+  try {
+    await api('/api/chats/hide', { method: 'POST', body: JSON.stringify({ session_id: convMenuTarget.sid }) });
+    toast('已隐藏对话（可在 Settings 恢复）');
+  } catch (err) { toast(err.message, 'error'); }
+};
+
+$('chatList').addEventListener('click', async e => {
+  const cm = e.target.closest('[data-conv-menu]');
+  if (cm) {
+    e.stopPropagation();
+    const row = cm.closest('.conv-row');
+    convMenuTarget = { sid: cm.dataset.convMenu, title: row ? row.dataset.title : '' };
+    const menu = $('convMenu');
+    $('moreMenu').classList.remove('open');
+    const r = cm.getBoundingClientRect();
+    menu.classList.add('open');
+    const mw = menu.offsetWidth || 150;
+    const mh = menu.offsetHeight || 110;
+    const left = Math.min(window.innerWidth - mw - 8, r.left);
+    const top = (r.bottom + mh + 8 > window.innerHeight) ? Math.max(8, r.top - mh - 4) : (r.bottom + 4);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    return;
+  }
+  const rmWs = e.target.closest('[data-rm-ws]');
+  if (rmWs) {
+    e.stopPropagation();
+    try {
+      const wasCur = rmWs.dataset.rmWs === state.workspace;
+      await api('/api/workspace/remove', { method: 'POST', body: JSON.stringify({ path: rmWs.dataset.rmWs }) });
+      if (wasCur) resetWorkspaceViews();
+    } catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  const addIn = e.target.closest('[data-new-in]');
+  if (addIn) {
+    e.stopPropagation();
+    try {
+      await api('/api/workspace', { method: 'POST', body: JSON.stringify({ path: addIn.dataset.newIn }) });
+      resetWorkspaceViews();
+      state = await api('/api/chats/draft', { method: 'POST' });
+      scheduleRender(); $('promptInput').focus();
+    } catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  const pr = e.target.closest('[data-ws]');
+  if (pr) {
+    try {
+      await api('/api/workspace', { method: 'POST', body: JSON.stringify({ path: pr.dataset.ws }) });
+      resetWorkspaceViews();
+    } catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  const btn = e.target.closest('.conv-row');
+  if (btn && btn.dataset.sid) {
+    try { state = await api('/api/chats/load', { method: 'POST', body: JSON.stringify({ session_id: btn.dataset.sid }) }); scheduleRender(); }
+    catch (err) { toast(err.message, 'error'); }
+  }
+});
+
+$('configBar').addEventListener('change', async e => {
+  const sel = e.target.closest('select[data-cfg]');
+  if (!sel) return;
+  try { state = await api('/api/chats/config', { method: 'POST', body: JSON.stringify({ config_id: sel.dataset.cfg, value: sel.value }) }); scheduleRender(); }
+  catch (err) { toast(err.message, 'error'); }
+});
+
+$('actionDock').addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.el && el.dataset.k) {
+    elicitDrafts[el.dataset.el] = elicitDrafts[el.dataset.el] || {};
+    elicitDrafts[el.dataset.el][el.dataset.k] = el.value;
+  }
+});
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('loginErr').style.display = 'none';
+  $('loginBtn').disabled = true;
+  try {
+    state = await api('/api/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        server_url: $('inServer').value.trim(),
+        slot: $('inSlot').value.trim(),
+        password: $('inPass').value,
+        remember_me: $('inRemember').checked,
+      }),
+    });
+    $('inPass').value = '';
+    scheduleRender();
+  } catch (err) {
+    $('loginErr').textContent = err.message;
+    $('loginErr').style.display = 'block';
+  } finally {
+    $('loginBtn').disabled = false;
+  }
+});
+
+async function doLogout() {
+  if (!confirm('确认退出登录并清除本机保存的会话令牌？')) return;
+  try {
+    state = await api('/api/logout', { method: 'POST' });
+    usageData = null; usageFetchedAt = 0; usageError = '';
+    closeModelPop();
+    closeModal('settingsModal');
+    scheduleRender();
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function restartAgent() {
+  try { await api('/api/agent/restart', { method: 'POST' }); toast('正在重启远端 agy…'); }
+  catch (err) { toast(err.message, 'error'); }
+}
+
+$('newChatBtn').addEventListener('click', async () => {
+  try { state = await api('/api/chats/draft', { method: 'POST' }); scheduleRender(); $('promptInput').focus(); }
+  catch (err) { toast(err.message, 'error'); }
+});
+$('refreshChatsBtn').addEventListener('click', async () => {
+  try { state = await api('/api/chats'); scheduleRender(); }
+  catch (err) { toast(err.message, 'error'); }
+});
+
+async function setApprovalMode(val) {
+  try { await api('/api/settings', { method: 'POST', body: JSON.stringify({ approval_mode: val }) }); }
+  catch (err) { toast(err.message, 'error'); }
+}
+$('approvalModeSel').addEventListener('change', e => setApprovalMode(e.target.value));
+$('setApprovalSel').addEventListener('change', e => setApprovalMode(e.target.value));
+
+async function sendPromptPayload(text, imgs, mode = 'steer') {
+  try {
+    await api('/api/chats/prompt', { method: 'POST', body: JSON.stringify({ text, images: imgs, mode }) });
+    return true;
+  } catch (err) {
+    toast(err.message, 'error');
+    return false;
+  }
+}
+
+async function sendPrompt() {
+  const ta = $('promptInput');
+  const text = ta.value.trim();
+  if ((!text && !pendingImages.length) || $('sendBtn').disabled) return;
+  closeCompPop();
+  const imgs = pendingImages.slice();
+  const mode = (state && state.busy) ? busySendMode : 'steer';
+  ta.value = ''; ta.style.height = 'auto';
+  pendingImages = []; renderAttachments(); updateSendDisabled();
+  const ok = await sendPromptPayload(text, imgs, mode);
+  if (!ok) {
+    ta.value = text;
+    ta.style.height = Math.min(ta.scrollHeight, 190) + 'px';
+    pendingImages = imgs;
+    renderAttachments();
+    updateSendDisabled();
+  }
+}
+$('sendBtn').addEventListener('click', sendPrompt);
+$('stopBtn').addEventListener('click', () => api('/api/chats/cancel', { method: 'POST' }).catch(e => toast(e.message, 'error')));
+$('steerModeBtn').addEventListener('click', () => {
+  busySendMode = busySendMode === 'steer' ? 'queue' : 'steer';
+  render();
+  $('promptInput').focus();
+});
+$('queueBar').addEventListener('click', async e => {
+  const rm = e.target.closest('[data-qrm]');
+  if (rm) {
+    try { await api('/api/chats/queue/remove', { method: 'POST', body: JSON.stringify({ id: rm.dataset.qrm }) }); }
+    catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  const sn = e.target.closest('[data-qsend]');
+  if (sn) {
+    try { await api('/api/chats/queue/send_now', { method: 'POST', body: JSON.stringify({ id: sn.dataset.qsend }) }); }
+    catch (err) { toast(err.message, 'error'); }
+  }
+});
+window.downloadUpdate = () => { window.location.href = '/api/update/download'; };
+window.dismissUpdate = () => { dismissedUpdateVer = state?.latest_client_version || ''; render(); };
+
+$('promptInput').addEventListener('compositionstart', () => { isComposing = true; });
+$('promptInput').addEventListener('compositionend', () => { isComposing = false; updateCompPop(); });
+$('promptInput').addEventListener('keydown', e => {
+  if (popState.open) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); popState.idx++; renderCompPop(); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); popState.idx--; renderCompPop(); return; }
+    if ((e.key === 'Enter' || e.key === 'Tab') && !isComposing && popState.items.length) {
+      e.preventDefault();
+      applyCompPopItem(popState.idx);
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); closeCompPop(); return; }
+  }
+  if (e.key === 'Enter' && !e.shiftKey && !isComposing && !e.isComposing) {
+    e.preventDefault();
+    sendPrompt();
+  }
+});
+$('promptInput').addEventListener('input', e => {
+  e.target.style.height = 'auto';
+  e.target.style.height = Math.min(e.target.scrollHeight, 190) + 'px';
+  updateSendDisabled();
+  updateCompPop();
+});
+$('promptInput').addEventListener('blur', () => { setTimeout(closeCompPop, 120); });
+
+window.doReconnect = () => api('/api/reconnect', { method: 'POST' }).catch(e => toast(e.message, 'error'));
+window.replyApproval = (id, allow) => api('/api/approval/reply', { method: 'POST', body: JSON.stringify({ id, allow }) }).catch(e => toast(e.message, 'error'));
+window.replyElicit = (id, action) => {
+  const inputs = $('actionDock').querySelectorAll(`[data-el="${CSS.escape(id)}"]`);
+  const content = {};
+  inputs.forEach(i => { content[i.dataset.k] = i.value; });
+  delete elicitDrafts[id];
+  api('/api/elicit/reply', { method: 'POST', body: JSON.stringify({ id, action, content }) }).catch(e => toast(e.message, 'error'));
+};
+window.closeModal = id => $(id).classList.remove('open');
+
+// Workspace picker
+async function browseDir(path) {
+  try {
+    const data = await api('/api/fs/browse?path=' + encodeURIComponent(path || ''));
+    browseCurrent = data.current || '';
+    $('wsPathInput').value = browseCurrent;
+    let html = '';
+    if (data.parent !== data.current || (state.os === 'windows' && browseCurrent)) {
+      html += `<div class="dir-row" data-p="${esc(data.parent || '')}">${IC_FOLDER} ..（上一级）</div>`;
+    }
+    html += (data.dirs || []).map(d => `<div class="dir-row" data-p="${esc(d.path)}">${IC_FOLDER} ${esc(d.name)}</div>`).join('');
+    if (!html) html = '<div style="color:var(--muted);font-size:12px">（无子目录）</div>';
+    $('wsDirList').innerHTML = html;
+  } catch (err) { toast(err.message, 'error'); }
+}
+window.openWsPicker = () => { $('wsModal').classList.add('open'); browseDir(state?.workspace || ''); };
+$('addProjBtn').addEventListener('click', window.openWsPicker);
+$('crumbProj').addEventListener('click', window.openWsPicker);
+$('wsGoBtn').addEventListener('click', () => browseDir($('wsPathInput').value.trim()));
+$('wsDirList').addEventListener('click', e => {
+  const row = e.target.closest('.dir-row');
+  if (row) browseDir(row.dataset.p);
+});
+$('wsConfirmBtn').addEventListener('click', async () => {
+  const p = $('wsPathInput').value.trim() || browseCurrent;
+  if (!p) return toast('请先进入或输入一个有效目录', 'warn');
+  try {
+    await api('/api/workspace', { method: 'POST', body: JSON.stringify({ path: p }) });
+    resetWorkspaceViews();
+    closeModal('wsModal');
+    toast('已切换到 ' + baseName(p));
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+// Notifications
+function notifyBg(title, body) {
+  if (!document.hidden) return;
+  document.title = '(•) agy-remote';
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      const n = new Notification(title, { body });
+      n.onclick = () => { window.focus(); n.close(); };
+    } catch {}
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) document.title = 'agy-remote';
+});
+
+function updateNotifUI() {
+  const sec = $('setNotifSec');
+  if (!('Notification' in window)) {
+    sec.style.display = 'none';
+    return;
+  }
+  sec.style.display = '';
+  const perm = Notification.permission;
+  const btn = $('enableNotifBtn');
+  const txt = $('notifStatusText');
+  if (perm === 'granted') {
+    txt.textContent = '已启用：后台完成回复或需要审批时发送通知';
+    btn.textContent = '已启用';
+    btn.disabled = true;
+  } else if (perm === 'denied') {
+    txt.textContent = '已被浏览器拒绝，请在地址栏站点权限中手动允许';
+    btn.textContent = '已禁用';
+    btn.disabled = true;
+  } else {
+    txt.textContent = '后台完成回复或需要审批时发送通知';
+    btn.textContent = '启用桌面通知';
+    btn.disabled = false;
+  }
+}
+
+$('enableNotifBtn').addEventListener('click', async () => {
+  if (!('Notification' in window)) return;
+  try {
+    await Notification.requestPermission();
+    updateNotifUI();
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+$('unhideAllBtn').addEventListener('click', async () => {
+  try {
+    await api('/api/chats/unhide_all', { method: 'POST' });
+    toast('已恢复全部隐藏对话');
+    $('setHiddenSec').style.display = 'none';
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+// Settings modal
+async function openSettings() {
+  $('settingsModal').classList.add('open');
+  $('setApprovalSel').value = state?.approval_mode || 'ask_writes';
+  updateNotifUI();
+  const hc = state?.hidden_count || 0;
+  if (hc > 0) {
+    $('setHiddenSec').style.display = '';
+    $('hiddenCountText').textContent = `当前有 ${hc} 条已隐藏对话`;
+    $('unhideAllBtn').textContent = `恢复 ${hc} 条已隐藏对话`;
+  } else {
+    $('setHiddenSec').style.display = 'none';
+  }
+  const verRows = [
+    ['服务器', state?.server_url || '-'],
+    ['槽位', state?.slot || '-'],
+    ['状态', state?.conn_state || '-'],
+    ['Agent', state?.agent_info || '-'],
+    ['本机', `${state?.os}/${state?.arch} (${state?.shell})`],
+    ['客户端 / 服务端', `v${state?.version || '-'} / v${state?.server_version || '-'}`],
+  ];
+  let connHtml = verRows.map(([k, v]) => `<div class="set-kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+  if (state?.update_available || state?.update_required) {
+    connHtml += `<div class="set-kv"><span>可用更新</span><span><button class="primary xs" onclick="downloadUpdate()">下载 v${esc(state.latest_client_version)}</button></span></div>`;
+  }
+  $('setConnInfo').innerHTML = connHtml;
+  try {
+    const data = await api('/api/sessions/auth');
+    const list = data.sessions || [];
+    $('devList').innerHTML = list.map(s => `<div class="sess-row">
+      <div>
+        <div><strong>${esc(s.slot)}</strong>${s.current ? '<span class="tag ok">当前</span>' : ''}${s.active_ws ? '<span class="tag warn">在线</span>' : ''}</div>
+        <div class="sess-meta">${esc(s.device_label || 'unknown')}</div>
+        <div class="sess-meta">最近：${esc(s.last_used_at)} · 到期：${esc(s.expires_at)}</div>
+      </div>
+      ${s.current ? '' : `<button class="danger-btn" style="font-size:12px" onclick="revokeOne('${esc(s.session_id)}')">踢掉</button>`}
+    </div>`).join('') || '<div style="color:var(--muted);font-size:12.5px">无活跃会话</div>';
+  } catch (err) {
+    $('devList').innerHTML = `<div class="err-box">${esc(err.message)}</div>`;
+  }
+}
+$('settingsBtn').onclick = openSettings;
+$('setReconnBtn').onclick = () => { doReconnect(); closeModal('settingsModal'); };
+$('setRestartBtn').onclick = () => { restartAgent(); closeModal('settingsModal'); };
+$('setLogoutBtn').onclick = doLogout;
+window.revokeOne = async sid => {
+  try { await api('/api/sessions/auth/revoke', { method: 'POST', body: JSON.stringify({ session_id: sid }) }); openSettings(); toast('已踢掉该设备'); }
+  catch (err) { toast(err.message, 'error'); }
+};
+$('revokeOthersBtn').addEventListener('click', async () => {
+  if (!confirm('确认踢掉除本机外的全部已登录设备？')) return;
+  try { await api('/api/sessions/auth/revoke', { method: 'POST', body: JSON.stringify({ all_others: true }) }); openSettings(); toast('已清除其他设备'); }
+  catch (err) { toast(err.message, 'error'); }
+});
+
+// Close modals on backdrop click
+for (const id of ['wsModal', 'settingsModal']) {
+  $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); });
+}
+
+// SSE
+function connectSSE() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('state', e => { state = JSON.parse(e.data); scheduleRender(); });
+  es.addEventListener('toast', e => { const t = JSON.parse(e.data); toast(t.message, t.level); });
+  es.addEventListener('turn_done', () => {
+    usageFetchedAt = 0;
+    if (modelPopOpen && activeSubPop === 'usage') fetchUsage(false);
+    if (rightOpen) refreshGitStatus();
+    notifyBg('回复已完成', state?.current_title || 'agy-remote');
+  });
+  es.addEventListener('approval_req', e => {
+    let d = {};
+    try { d = JSON.parse(e.data); } catch {}
+    notifyBg('需要审批：' + (d.tool || '工具'), d.summary || '');
+  });
+  es.onerror = () => { es.close(); setTimeout(connectSSE, 2000); };
+}
+
+api('/api/state').then(s => { state = s; scheduleRender(); connectSSE(); }).catch(e => {
+  document.body.innerHTML = `<div style="padding:40px;color:#fca5a5">无法连接本地服务：${esc(e.message)}</div>`;
+});
+</script>
+</body>
+</html>

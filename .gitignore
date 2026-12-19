@@ -1,0 +1,12 @@
+/dist/
+*.exe
+/agy-remote
+/agy-remote-server
+.DS_Store
+*.log
+*.env
+auth_state.json
+usage.jsonl
+state.json
+instance.json
+config.json
